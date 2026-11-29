@@ -1,375 +1,439 @@
-# 🎨 Fractals Explorer - Explorateur de Fractales Interactif
+# 🎨 Fractals Explorer — Interactive Fractal Explorer
 
-Une application interactive multi-plateforme pour explorer et générer des fractales (Mandelbrot, Julia, Burning Ship, Tricorn, Newton) en haute résolution, développée avec Avalonia UI et .NET 11.
+A cross-platform interactive application for exploring and rendering fractals (Mandelbrot, Julia, Burning Ship, Tricorn, Newton) in high resolution, built with Avalonia UI and .NET 11.
 
-![Fractals](https://img.shields.io/badge/.NET-11.0-512BD4?style=flat-square&logo=dotnet)
+![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?style=flat-square&logo=dotnet)
 ![Avalonia](https://img.shields.io/badge/Avalonia-11.3.23-8B44AC?style=flat-square)
 ![CI](https://github.com/YoannDev90/Fractals/actions/workflows/ci.yml/badge.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey?style=flat-square)
 
-## 📥 Téléchargement
+> The application UI and source comments are in French; this README is in English.
 
-### Versions pré-compilées
+## 📥 Download
 
-Téléchargez la dernière version pour votre système d'exploitation :
+### Pre-built binaries
 
-| Plateforme | Architecture | Téléchargement                                                                                                      |
-|------------|--------------|---------------------------------------------------------------------------------------------------------------------|
+Download the latest release for your operating system:
+
+| Platform | Architecture | Download |
+|----------|--------------|----------|
 | 🪟 **Windows** | x64 | [Fractals-windows-x64.exe](https://github.com/YoannDev90/Fractals/releases/latest/download/Fractals-windows-x64.exe) |
 | 🐧 **Linux** | x64 | [Fractals-linux-x64](https://github.com/YoannDev90/Fractals/releases/latest/download/Fractals-linux-x64) |
-| 🍎 **macOS** | Intel (x64) | [Fractals-osx-x64.zip](https://github.com/YoannDev90/Fractals/releases/latest/download/Fractals-osx-x64.zip)            |
-| 🍎 **macOS** | Apple Silicon (ARM64) | [Fractals-osx-arm64.zip](https://github.com/YoannDev90/Fractals/releases/latest/download/Fractals-osx-arm64.zip)                                       |
+| 🍎 **macOS** | Intel (x64) | [Fractals-osx-x64.zip](https://github.com/YoannDev90/Fractals/releases/latest/download/Fractals-osx-x64.zip) |
+| 🍎 **macOS** | Apple Silicon (ARM64) | [Fractals-osx-arm64.zip](https://github.com/YoannDev90/Fractals/releases/latest/download/Fractals-osx-arm64.zip) |
 
-**Installation** :
-1. Téléchargez l'archive correspondant à votre système
-2. Extrayez le contenu
-3. Lancez l'exécutable `Fractals` (Linux/macOS) ou `Fractals.exe` (Windows)
+**Installation:**
 
-**Note pour macOS** : Au premier lancement, faites un clic droit → "Ouvrir" pour contourner la vérification Gatekeeper.
+1. Download the archive for your platform.
+2. Extract it.
+3. Run `Fractals` (Linux/macOS) or `Fractals.exe` (Windows).
 
-**Note pour Linux** : Rendez l'exécutable avec `chmod +x Fractals` si nécessaire.
+**macOS:** On first launch, right-click the app and choose **Open** to bypass Gatekeeper.
+
+**Linux:** If needed, make the binary executable with `chmod +x Fractals`.
 
 ---
 
-## 📋 Table des matières
+## 📋 Table of Contents
 
-- [Téléchargement](#-téléchargement)
-- [Fonctionnalités](#-fonctionnalités)
-- [Fractales disponibles](#-fractales-disponibles)
-- [Utilisation](#-utilisation)
-- [Raccourcis clavier](#️-raccourcis-clavier)
-- [Qualités prédéfinies](#-qualités-prédéfinies)
-- [Architecture technique](#-architecture-technique)
-- [Compilation](#-compilation)
-- [Contribution](#-contribution)
-- [Licence](#-licence)
+- [Download](#-download)
+- [Features](#-features)
+- [Available Fractals](#-available-fractals)
+- [Usage](#-usage)
+- [Keyboard Shortcuts](#-keyboard-shortcuts)
+- [Quality Presets](#-quality-presets)
+- [Iteration Levels](#-iteration-levels)
+- [Architecture](#-architecture)
+- [Building](#-building)
+- [Contributing](#-contributing)
+- [License](#-license)
 
-## ✨ Fonctionnalités
+## ✨ Features
 
-### 🎯 Fractales multiples
-- **Mandelbrot** : La fractale classique et iconique
-- **Julia Set** : Ensemble de Julia avec paramètres personnalisables
-- **Burning Ship** : Variante du Mandelbrot avec valeurs absolues
-- **Tricorn** : Mandelbrot avec conjugaison complexe
-- **Newton Fractal** : Basé sur la méthode de Newton-Raphson
+### 🎯 Multiple fractals
 
-### 🔍 Exploration interactive
-- **Zoom infini** : Explorez les fractales avec un zoom quasi-illimité
-- **Navigation en temps réel** : Suivez les coordonnées complexes sous votre curseur
-- **Zoom centré sur le curseur** : Zoomez directement sur la position de votre souris (touches + et -)
-- **Génération progressive** : Visualisez la fractale en cours de génération ligne par ligne
-- **Pause/Reprise** : Mettez en pause la génération (touche C)
-- **Annulation rapide** : Annulez une génération en cours (touche X)
+- **Mandelbrot**: the classic, iconic fractal.
+- **Julia Set**: Julia sets with customizable parameters.
+- **Burning Ship**: a Mandelbrot variant using absolute values.
+- **Tricorn**: Mandelbrot with complex conjugation.
+- **Newton Fractal**: based on the Newton–Raphson method.
 
-### 🎨 Rendu de qualité
-- **5 niveaux de qualité** prédéfinis (de 720p à 8K - 7680x4320)
-- **5 niveaux d'itérations** (de 100 à 2000 itérations)
-- **Coloration lissée** (smooth coloring) pour des dégradés fluides
-- **Algorithme optimisé** utilisant du code unsafe pour des performances maximales
-- **Adaptation automatique** à la résolution de votre écran
+### 🔍 Interactive exploration
 
-### 💾 Historique et export
-- **Historique Z/Y** : Navigation Undo/Redo dans vos explorations (jusqu'à 50 états)
-- **Export PNG haute résolution** avec dialogue de sauvegarde
-- **Nommage automatique** incluant la date, l'heure et la résolution
-- **Sauvegarde automatique** des images dans l'historique
+- **Near-infinite zoom**: explore fractals at extreme zoom levels.
+- **Real-time navigation**: see the complex coordinates under the cursor.
+- **Cursor-centered zoom**: zoom directly at the mouse position with `+` and `-`.
+- **Progressive rendering**: watch the fractal appear line by line.
+- **Pause/resume**: pause a long render with `C`.
+- **Fast cancellation**: cancel the current render with `X`.
 
-### 🎛️ Interface moderne
-- **Panneau flottant** avec design glass morphism moderne
-- **Affichage en temps réel** :
-  - Niveau de zoom avec précision
-  - Coordonnées du centre et du curseur
-  - Statistiques de génération (vitesse, temps restant)
-  - Type de fractale actif
-  - Qualité et itérations sélectionnées
-- **Interface masquable** (touche H) pour des captures d'écran sans éléments d'UI
-- **Mode plein écran** (F11) pour une immersion totale
+### 🎨 High-quality rendering
 
-### 📝 Logging complet
-- **Fichiers journaux** automatiques dans `~/.local/share/Fractals/` (Linux/macOS) ou `%LOCALAPPDATA%\Fractals\` (Windows)
-- **Horodatage précis** au milliseconde près
-- **Traçabilité complète** des actions utilisateur et des générations
+- **5 quality presets**, from 720p to 8K (7680×4320).
+- **5 iteration levels**, from 100 to 2000 iterations.
+- **Smooth coloring** for fluid gradients.
+- **Optimized algorithms** with unsafe code and SIMD where it matters.
+- **Automatic screen-resolution adaptation**.
 
-## 🌀 Fractales disponibles
+### ⚡ GPU acceleration
 
-| Touche | Fractale | Description |
-|--------|----------|-------------|
-| **F1** | Mandelbrot | La fractale classique, centrée sur (-0.5, 0) |
-| **F2** | Julia Set | Ensemble de Julia avec paramètres c = -0.7 + 0.27015i |
-| **F3** | Burning Ship | Variante avec abs() appliqué aux coordonnées |
-| **F4** | Tricorn | Mandelbrot avec conjugaison complexe |
-| **F5** | Newton Fractal | Basé sur z³ - 1 = 0 avec méthode de Newton |
+- **ILGPU backend** with CUDA and OpenCL support.
+- **Automatic CPU fallback** when no compatible GPU or runtime is available.
+- **GPU device selector** in the panel: choose `Auto`, `CPU`, or a specific device.
+- **Stable device indices** based on backend and device name.
 
-## 🎮 Utilisation
+### 💾 History, export, and persistence
 
-### Premier lancement
+- **Undo/redo history** with `Z` and `Y` (up to 50 states).
+- **High-resolution PNG export** with a save dialog.
+- **Automatic file naming** including date, time, and resolution.
+- **Automatic history snapshots** after each render.
+- **Save settings** button: persist the current fractal, position, quality, iterations, and GPU backend/device to `config.toml` for the next launch.
 
-1. **Lancez l'application** : L'application démarre automatiquement avec une génération Mandelbrot
-2. **Attendez la génération** : La fractale se génère progressivement (vous pouvez voir la progression)
-3. **Explorez** : Utilisez les touches + et - pour zoomer/dézoomer sur la position du curseur
-4. **Changez de fractale** : Appuyez sur F1-F5 pour changer de type de fractale
-5. **Ajustez la qualité** : Appuyez sur Q+1 à Q+5 pour changer la résolution
-6. **Ajustez les itérations** : Appuyez sur I+1 à I+5 pour changer le niveau de détail
+### 🎛️ Modern interface
 
-### Exploration avancée
+- **Floating panel** with a glass-morphism design.
+- **Live information**:
+  - zoom level and precision;
+  - center and cursor coordinates;
+  - render statistics (speed, time remaining);
+  - active fractal type;
+  - selected quality and iteration level;
+  - detected GPU devices.
+- **Hideable panel** with `H` for clean screenshots.
+- **Full-screen mode** with `F11`.
 
-- **Zoom précis** : Placez votre curseur sur une zone intéressante et appuyez sur +
-- **Historique** : Utilisez Z (undo) et Y (redo) pour naviguer dans votre historique
-- **Pause** : Appuyez sur C pour mettre en pause une génération longue
-- **Annulation** : Appuyez sur X pour annuler et revenir à l'état précédent
-- **Export** : Appuyez sur S pour sauvegarder l'image actuelle en PNG
+### 📝 Logging
 
-## ⌨️ Raccourcis clavier
+- **Automatic log files** in `~/.local/share/Fractals/` (Linux/macOS) or `%LOCALAPPDATA%\Fractals\` (Windows).
+- **Millisecond timestamps**.
+- **Full traceability** of user actions and renders.
 
-### Navigation et fractales
-| Touche | Action |
-|--------|--------|
-| **F1-F5** | Changer le type de fractale (Mandelbrot, Julia, Burning Ship, Tricorn, Newton) |
-| **+ / -** | Zoom in / Zoom out (centré sur le curseur) |
-| **R** | Réinitialiser la vue (retour à la position initiale) |
+## 🌀 Available Fractals
 
-### Qualité et rendu
-| Touche | Action |
-|--------|--------|
-| **Q + 1-5** | Changer la qualité (résolution) |
-| **I + 1-5** | Changer le nombre d'itérations |
-| **N** | Régénérer manuellement la fractale |
+| Key | Fractal | Description |
+|-----|---------|-------------|
+| **F1** | Mandelbrot | The classic fractal, centered on (-0.5, 0). |
+| **F2** | Julia Set | Julia set with `c = -0.7 + 0.27015i`. |
+| **F3** | Burning Ship | Variant applying `abs()` to the coordinates. |
+| **F4** | Tricorn | Mandelbrot with complex conjugation. |
+| **F5** | Newton Fractal | Based on `z³ - 1 = 0` with Newton's method. |
 
-### Contrôles de génération
-| Touche | Action |
-|--------|--------|
-| **C** | Pause / Reprendre la génération |
-| **X** | Annuler la génération et revenir à l'état précédent |
+## 🎮 Usage
 
-### Historique et sauvegarde
-| Touche | Action |
-|--------|--------|
-| **Z** | Undo (revenir en arrière dans l'historique) |
-| **Y** | Redo (avancer dans l'historique) |
-| **S** | Sauvegarder l'image actuelle (PNG) |
+### First launch
+
+1. **Start the application**: it opens with a Mandelbrot render.
+2. **Wait for the render**: the fractal appears progressively.
+3. **Explore**: use `+` and `-` to zoom in and out at the cursor.
+4. **Switch fractals**: press `F1`–`F5`.
+5. **Change quality**: press `Q` then `1`–`5`.
+6. **Change iterations**: press `I` then `1`–`5`.
+
+### Advanced exploration
+
+- **Precise zoom**: place the cursor on an interesting area and press `+`.
+- **History**: use `Z` (undo) and `Y` (redo) to move through your exploration.
+- **Pause**: press `C` to pause a long render.
+- **Cancel**: press `X` to cancel and return to the previous state.
+- **Export**: press `S` to save the current image as PNG.
+- **Persist settings**: click **Save settings** in the panel to write the current view and rendering choices to `config.toml`.
+
+## ⌨️ Keyboard Shortcuts
+
+### Navigation and fractals
+
+| Key | Action |
+|-----|--------|
+| **F1–F5** | Change fractal type (Mandelbrot, Julia, Burning Ship, Tricorn, Newton). |
+| **+ / -** | Zoom in / zoom out, centered on the cursor. |
+| **R** | Reset the view to the initial position. |
+
+### Quality and rendering
+
+| Key | Action |
+|-----|--------|
+| **Q + 1–5** | Change quality (resolution). |
+| **I + 1–5** | Change iteration level. |
+| **N** | Regenerate the fractal manually. |
+
+### Render controls
+
+| Key | Action |
+|-----|--------|
+| **C** | Pause / resume rendering. |
+| **X** | Cancel the render and return to the previous state. |
+
+### History and saving
+
+| Key | Action |
+|-----|--------|
+| **Z** | Undo (go back in history). |
+| **Y** | Redo (go forward in history). |
+| **S** | Save the current image as PNG. |
 
 ### Interface
-| Touche | Action |
-|--------|--------|
-| **H** | Masquer/Afficher le panneau d'informations |
-| **F11** | Basculer en mode plein écran |
 
-## 📐 Qualités prédéfinies
+| Key | Action |
+|-----|--------|
+| **H** | Hide / show the information panel. |
+| **F11** | Toggle full-screen mode. |
 
-| Index | Nom | Résolution | Raccourci |
-|-------|-----|------------|-----------|
-| 1 | **Rapide** | 1280 x 720 | Q+1 |
-| 2 | **Normal** | Résolution écran | Q+2 |
-| 3 | **Haute** | 2560 x 1440 | Q+3 |
-| 4 | **Ultra** | 3840 x 2160 (4K) | Q+4 |
-| 5 | **Extrême** | 7680 x 4320 (8K) | Q+5 |
+## 📐 Quality Presets
 
-## 🔄 Niveaux d'itérations
+The UI labels remain in French; the table below shows the label you will see.
 
-| Index | Nom | Itérations | Raccourci | Temps estimé (1080p) |
-|-------|-----|------------|-----------|---------------------|
-| 1 | **Très rapide** | 100 | I+1 | ~0.5s |
-| 2 | **Rapide** | 300 | I+2 | ~1.5s |
-| 3 | **Normal** | 500 | I+3 | ~2.5s |
-| 4 | **Détaillé** | 1000 | I+4 | ~5s |
-| 5 | **Très détaillé** | 2000 | I+5 | ~10s |
+| Index | UI label | Resolution | Shortcut |
+|-------|----------|------------|----------|
+| 1 | **Rapide** | 1280 × 720 | Q+1 |
+| 2 | **Normal** | Screen resolution | Q+2 |
+| 3 | **Haute** | 2560 × 1440 | Q+3 |
+| 4 | **Ultra** | 3840 × 2160 (4K) | Q+4 |
+| 5 | **Extrême** | 7680 × 4320 (8K) | Q+5 |
 
-*Les temps sont indicatifs et varient selon votre processeur.*
+## 🔄 Iteration Levels
 
-## 🏗️ Architecture technique
+| Index | UI label | Iterations | Shortcut | Approx. time at 1080p |
+|-------|----------|------------|----------|------------------------|
+| 1 | **Très rapide** | 100 | I+1 | ~0.5 s |
+| 2 | **Rapide** | 300 | I+2 | ~1.5 s |
+| 3 | **Normal** | 500 | I+3 | ~2.5 s |
+| 4 | **Détaillé** | 1000 | I+4 | ~5 s |
+| 5 | **Très détaillé** | 2000 | I+5 | ~10 s |
 
-### Technologies utilisées
+*Times are approximate and depend on your CPU/GPU.*
 
-- **.NET 11.0** : Framework moderne et performant
-- **Avalonia UI 11.3.23** : Interface utilisateur multi-plateforme
-- **C# 15** : Langage avec code unsafe pour optimisation
-- **SkiaSharp** : Moteur de rendu graphique
+## 🏗️ Architecture
 
-### Structure du projet
+### Technologies
+
+- **.NET 11.0**: modern, high-performance runtime.
+- **Avalonia UI 11.3.23**: cross-platform desktop UI.
+- **C#** with unsafe code and SIMD intrinsics for performance-critical paths.
+- **Skia** (through Avalonia) for graphics and bitmap rendering.
+- **Tomlyn** for TOML configuration.
+- **ILGPU** for CUDA/OpenCL compute kernels.
+
+### Project layout
 
 ```
 Fractals/
-├── FractalView.axaml(.cs)        # Interface utilisateur principale
-├── FractalCalculator.cs          # Algorithmes de calcul des fractales
-├── FractalColorizer.cs           # Système de coloration
-├── FractalHistory.cs             # Gestion de l'historique (Undo/Redo)
-├── FractalLogger.cs              # Système de logging
-├── FractalModels.cs              # Modèles de données
-├── FractalPanelManager.cs        # Gestion de l'affichage du panneau
-├── FractalPresetManager.cs       # Gestion des préréglages
-└── AppConfig.cs                  # Configuration TOML (future)
+├── Fractals.sln
+├── README.md
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── release.yml
+├── src/
+│   └── Fractals/
+│       ├── Fractals.csproj
+│       ├── App.axaml / App.axaml.cs
+│       ├── Program.cs
+│       ├── MainWindow.axaml / MainWindow.axaml.cs
+│       ├── app.manifest
+│       ├── config.toml
+│       ├── Assets/
+│       │   ├── fractal.ico
+│       │   └── fractal.png
+│       ├── Configuration/
+│       │   └── AppConfig.cs
+│       ├── Core/
+│       │   ├── FractalCalculator.cs
+│       │   ├── FractalColorizer.cs
+│       │   ├── FractalHistory.cs
+│       │   ├── FractalLogger.cs
+│       │   ├── FractalModels.cs
+│       │   └── FractalPresetManager.cs
+│       ├── Rendering/
+│       │   └── GpuFractalRenderer.cs
+│       └── Views/
+│           ├── FractalView.axaml / FractalView.axaml.cs
+│           └── FractalPanelManager.cs
+└── tests/
+    └── Fractals.Tests/
+        ├── Fractals.Tests.csproj
+        ├── AppConfigTests.cs
+        ├── FractalCalculatorTests.cs
+        ├── FractalColorizerTests.cs
+        ├── FractalPresetManagerTests.cs
+        └── GpuFractalRendererTests.cs
 ```
 
-### Optimisations
+### Optimizations
 
-- **Code unsafe** : Accès direct à la mémoire pour manipulation rapide des pixels
-- **Génération asynchrone** : L'UI reste responsive pendant les calculs
-- **Rafraîchissement progressif** : Affichage tous les 5 lignes pour feedback visuel
-- **Calcul optimisé** : Algorithme d'échappement optimisé pour chaque type de fractale
-- **Rendu GPU** : noyau ILGPU (CUDA/OpenCL) avec repli CPU automatique
-- **SIMD** : vectorisation `Vector<double>` pour Mandelbrot, Julia, Burning Ship et Tricorn
-- **Smooth coloring** : Interpolation logarithmique pour des couleurs fluides
+- **Unsafe code**: direct memory access for fast pixel manipulation.
+- **Asynchronous rendering**: the UI stays responsive during computation.
+- **Progressive refresh**: updates every few lines for visual feedback.
+- **Per-fractal escape algorithms**: specialized loops for each fractal type.
+- **SIMD**: `Vector<double>` row kernels for Mandelbrot, Julia, Burning Ship, and Tricorn.
+- **Smooth coloring**: logarithmic interpolation for fluid colors.
+- **GPU rendering**: ILGPU kernels for CUDA/OpenCL with automatic CPU fallback.
+- **Adaptive precision**: FP32 on GPU, FP64 on CPU for deep zooms.
 
-## 🛠️ Compilation
+## 🛠️ Building
 
-### Prérequis
-- **.NET 11.0 SDK** : [Télécharger](https://dotnet.microsoft.com/download/dotnet/11.0)
+### Prerequisites
 
-### Depuis les sources
+- **.NET 11.0 SDK**: [download](https://dotnet.microsoft.com/download/dotnet/11.0).
+
+### From source
 
 ```bash
-# Cloner le dépôt
-git clone https://github.com/votre-username/Fractals.git
+# Clone the repository
+git clone https://github.com/YoannDev90/Fractals.git
 cd Fractals
 
-# Restaurer les dépendances
-dotnet restore
+# Restore dependencies
+dotnet restore Fractals.sln
 
-# Compiler
-dotnet build
+# Build
+dotnet build Fractals.sln -c Release
 
-# Lancer
-dotnet run
+# Run
+dotnet run --project src/Fractals
 
-# Tests
-dotnet test
+# Run tests
+dotnet test tests/Fractals.Tests/Fractals.Tests.csproj
 ```
 
-### Rendu GPU (optionnel)
+### GPU rendering (optional)
 
-Le rendu peut être accéléré par le GPU via **ILGPU** (CUDA ou OpenCL). Si aucun GPU ou runtime compatible n'est disponible, l'application repasse automatiquement sur le CPU SIMD.
+Rendering can be accelerated by the GPU through **ILGPU** (CUDA or OpenCL). If no compatible GPU or runtime is available, the application automatically falls back to the SIMD CPU path.
 
-- **Windows** : le pilote graphique fournit généralement OpenCL/CUDA.
-- **Linux AMD** : installez un runtime OpenCL (ROCm OpenCL ou Mesa Rusticl) **et** le loader ICD avec le lien `libOpenCL.so`.
-  - Debian/Ubuntu : `sudo apt install ocl-icd-opencl-dev`
-  - Arch Linux : `sudo pacman -S ocl-icd rocm-opencl-runtime clinfo`, puis `sudo usermod -aG render "$USER"` et reconnectez-vous. Si ROCm ne supporte pas votre GPU, utilisez Mesa Rusticl avec `RUSTICL_ENABLE=radeonsi`.
-  - Fedora : `sudo dnf install ocl-icd-devel`
-  
-  Vérifiez avec `clinfo -l` : le GPU AMD doit apparaître. Sans le lien `libOpenCL.so`, ILGPU ne détecte pas OpenCL et le CPU est utilisé.
-- **macOS** : OpenCL est déprécié ; le repli CPU est attendu.
+- **Windows**: the graphics driver usually provides OpenCL/CUDA.
+- **Linux AMD**: install an OpenCL runtime (ROCm OpenCL or Mesa Rusticl) **and** the ICD loader with the `libOpenCL.so` symlink.
+  - Debian/Ubuntu: `sudo apt install ocl-icd-opencl-dev`
+  - Arch Linux: `sudo pacman -S ocl-icd rocm-opencl-runtime clinfo`, then `sudo usermod -aG render "$USER"` and log in again. If ROCm does not support your GPU, use Mesa Rusticl with `RUSTICL_ENABLE=radeonsi`.
+  - Fedora: `sudo dnf install ocl-icd-devel`
+  - Verify with `clinfo -l`: your GPU should appear. Without the `libOpenCL.so` symlink, ILGPU does not detect OpenCL and the CPU path is used.
+- **macOS**: OpenCL is deprecated; CPU fallback is expected.
 
-Configuration dans `config.toml` :
+Configuration in `config.toml`:
 
 ```toml
 [rendering]
-backend = "auto"       # auto | cpu | gpu ("gpu" reste avec repli CPU)
-gpu_min_scale = 0.0001 # en dessous, CPU FP64 pour les zooms profonds
-gpu_device = -1        # -1 = auto, sinon index affiché dans le panneau/log
-gpu_device_name = ""   # sous-chaîne du nom, prioritaire sur gpu_device
+backend = "auto"       # auto | cpu | gpu ("gpu" still falls back to CPU)
+gpu_min_scale = 0.0001 # below this, CPU FP64 for deep zooms
+gpu_device = -1        # -1 = auto, otherwise an index from the panel/log
+gpu_device_name = ""   # device-name substring, takes precedence over gpu_device
 ```
 
-Le panneau **GPU** permet de choisir `Auto`, `CPU` ou un device précis ; la sélection est appliquée immédiatement. Pour la conserver au prochain lancement, reportez l'index ou le nom dans `config.toml`. Les index sont ceux du log `GPU détectés : [0] ... [1] ...` et du panneau.
+The **GPU** panel section lets you choose `Auto`, `CPU`, or a specific device; the selection is applied immediately. To keep it for the next launch, use **Save settings** or copy the index/name into `config.toml`. Device indices are the ones shown in the panel and in the `GPU détectés : [0] ... [1] ...` log line.
 
-Le bouton **Sauvegarder les réglages** du panneau écrit la fractale courante, la position, la qualité, les itérations et le backend/device GPU dans `config.toml` pour le prochain lancement.
+The **Save settings** button writes the current fractal, position, quality, iterations, and GPU backend/device to `config.toml` for the next launch.
 
-Le GPU calcule en **FP32**. En dessous de `gpu_min_scale` (taille d'un pixel en unités complexes), l'application utilise le CPU **FP64** pour éviter les artefacts de précision. La fractale de **Newton** reste sur le CPU.
+The GPU computes in **FP32**. Below `gpu_min_scale` (the size of one pixel in complex units), the application uses the **FP64** CPU path to avoid precision artifacts. The **Newton** fractal always stays on the CPU.
 
-> Les binaires de release n'incluent pas `config.toml` : l'application utilise les valeurs par défaut. Pour personnaliser, placez un `config.toml` à côté de l'exécutable (modèle dans le dépôt).
+> Release binaries do not include `config.toml`: the application uses built-in defaults. To customize, place a `config.toml` next to the executable (a template is in `src/Fractals/config.toml`).
 
-> Le premier rendu GPU inclut la compilation du kernel par le pilote ; les rendus suivants réutilisent le kernel compilé.
+> The first GPU render includes kernel compilation by the driver; later renders reuse the compiled kernel.
 
-Diagnostic : `FRACTALS_GPU_FORCE_CPU=1` force l'accélérateur CPU d'ILGPU (utile pour tester le kernel sans GPU).
+Diagnostics: `FRACTALS_GPU_FORCE_CPU=1` forces ILGPU's CPU accelerator (useful for testing the kernel without a GPU).
 
-### Publication pour distribution
+### Publishing for distribution
 
-**Windows (x64)** :
+**Windows (x64):**
+
 ```bash
-dotnet publish -c Release \
+dotnet publish src/Fractals/Fractals.csproj -c Release \
   -r win-x64 \
   --self-contained true \
-  /p:PublishSingleFile=true \
-  /p:IncludeNativeLibrariesForSelfExtract=true \
-  /p:PublishTrimmed=false \
-  /p:EnableCompressionInSingleFile=true \
-  /p:DebuggerSupport=false \
-  /p:DebugType=None \
+  -p:PublishSingleFile=true \
+  -p:IncludeNativeLibrariesForSelfExtract=true \
+  -p:PublishTrimmed=false \
+  -p:EnableCompressionInSingleFile=true \
+  -p:DebuggerSupport=false \
+  -p:DebugType=None \
   -o ./publish/win-x64
 ```
 
-**Linux (x64)** :
+**Linux (x64):**
+
 ```bash
-dotnet publish -c Release \
+dotnet publish src/Fractals/Fractals.csproj -c Release \
   -r linux-x64 \
   --self-contained true \
-  /p:PublishSingleFile=true \
-  /p:IncludeNativeLibrariesForSelfExtract=true \
-  /p:PublishTrimmed=false \
-  /p:EnableCompressionInSingleFile=true \
-  /p:DebuggerSupport=false \
-  /p:DebugType=None \
+  -p:PublishSingleFile=true \
+  -p:IncludeNativeLibrariesForSelfExtract=true \
+  -p:PublishTrimmed=false \
+  -p:EnableCompressionInSingleFile=true \
+  -p:DebuggerSupport=false \
+  -p:DebugType=None \
   -o ./publish/linux-x64
 ```
 
-**macOS Intel (x64)** :
+**macOS Intel (x64):**
+
 ```bash
-dotnet publish -c Release \
+dotnet publish src/Fractals/Fractals.csproj -c Release \
   -r osx-x64 \
   --self-contained true \
-  /p:PublishSingleFile=true \
-  /p:IncludeNativeLibrariesForSelfExtract=true \
-  /p:PublishTrimmed=false \
-  /p:EnableCompressionInSingleFile=true \
-  /p:DebuggerSupport=false \
-  /p:DebugType=None \
+  -p:PublishSingleFile=true \
+  -p:IncludeNativeLibrariesForSelfExtract=true \
+  -p:PublishTrimmed=false \
+  -p:EnableCompressionInSingleFile=true \
+  -p:DebuggerSupport=false \
+  -p:DebugType=None \
   -o ./publish/osx-x64
 ```
 
-**macOS Apple Silicon (ARM64)** :
+**macOS Apple Silicon (ARM64):**
+
 ```bash
-dotnet publish -c Release \
+dotnet publish src/Fractals/Fractals.csproj -c Release \
   -r osx-arm64 \
   --self-contained true \
-  /p:PublishSingleFile=true \
-  /p:IncludeNativeLibrariesForSelfExtract=true \
-  /p:PublishTrimmed=false \
-  /p:EnableCompressionInSingleFile=true \
-  /p:DebuggerSupport=false \
-  /p:DebugType=None \
+  -p:PublishSingleFile=true \
+  -p:IncludeNativeLibrariesForSelfExtract=true \
+  -p:PublishTrimmed=false \
+  -p:EnableCompressionInSingleFile=true \
+  -p:DebuggerSupport=false \
+  -p:DebugType=None \
   -o ./publish/osx-arm64
 ```
 
-Les exécutables optimisés seront générés dans `./publish/<platform>/`
+Optimized executables are written to `./publish/<platform>/`.
 
-> Les binaires sont self-contained et single-file. Le trimming est désactivé car ILGPU compile ses kernels à l'exécution.
+> Binaries are self-contained and single-file. Trimming is disabled because ILGPU compiles its kernels at runtime.
 
-### Intégration continue et releases
+### Continuous integration and releases
 
-- `.github/workflows/ci.yml` compile et teste le projet à chaque push et pull request.
-- `.github/workflows/release.yml` publie automatiquement les binaires Windows, Linux et macOS (self-contained single-file, non-trimmés pour préserver ILGPU) lors de la création d'un tag `v*` ou `Fractals-v*`, puis les attache à la release GitHub.
+- `.github/workflows/ci.yml` builds and tests the project on every push and pull request.
+- `.github/workflows/release.yml` publishes Windows, Linux, and macOS binaries (self-contained single-file, untrimmed to preserve ILGPU) when a `v*` or `Fractals-v*` tag is created, then attaches them to the GitHub release.
 
-## 🤝 Contribution
+## 🤝 Contributing
 
-Les contributions sont les bienvenues ! N'hésitez pas à :
+Contributions are welcome! To contribute:
 
-1. **Fork** le projet
-2. Créer une **branche** pour votre fonctionnalité (`git checkout -b feature/AmazingFeature`)
-3. **Commit** vos changements (`git commit -m 'Add some AmazingFeature'`)
-4. **Push** vers la branche (`git push origin feature/AmazingFeature`)
-5. Ouvrir une **Pull Request**
+1. **Fork** the project.
+2. Create a **branch** for your feature: `git checkout -b feature/AmazingFeature`.
+3. **Commit** your changes: `git commit -m 'Add some AmazingFeature'`.
+4. **Push** the branch: `git push origin feature/AmazingFeature`.
+5. Open a **pull request**.
 
-### Idées de fonctionnalités futures
+### Ideas for future work
 
-- [ ] Paramètres Julia personnalisables via l'interface
-- [ ] Plus de schémas de couleurs
-- [ ] Export en résolutions personnalisées
-- [ ] Animation de zoom
-- [ ] Sauvegarde/chargement de positions favorites
-- [ ] Support du zoom à la molette
-- [ ] Drag & drop pour déplacer la vue
-- [ ] Mode "deep zoom" avec précision arbitraire
+- [ ] Customizable Julia parameters in the UI.
+- [ ] More color schemes.
+- [ ] Custom export resolutions.
+- [ ] Zoom animations.
+- [ ] Save/load favorite positions.
+- [ ] Mouse-wheel zoom.
+- [ ] Drag-and-drop panning.
+- [ ] Arbitrary-precision deep zoom.
 
-## 📄 Licence
+## 📄 License
 
-Ce projet est sous licence MIT - voir le fichier `LICENSE` pour plus de détails.
+This project is licensed under the MIT License — see the `LICENSE` file for details.
 
-## 🙏 Remerciements
+## 🙏 Acknowledgements
 
-- **Avalonia Team** pour le framework UI multiplateforme
-- **Communauté .NET** pour l'écosystème riche
-- **Benoit Mandelbrot** pour la découverte de ces magnifiques fractales
+- **Avalonia Team** for the cross-platform UI framework.
+- **.NET community** for the rich ecosystem.
+- **Benoit Mandelbrot** for discovering these beautiful fractals.
 
 ---
 
-**Développé avec ❤️ en C# et Avalonia**
+**Built with ❤️ in C# and Avalonia**
 
-*Explorez l'infini, une fractale à la fois.*
+*Explore infinity, one fractal at a time.*
