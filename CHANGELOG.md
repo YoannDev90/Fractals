@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- OpenCL 1.2 fallback renderer for devices that ILGPU rejects, such as Mesa Rusticl on AMD GPUs. It renders Mandelbrot, Julia, Burning Ship, and Tricorn through a minimal OpenCL 1.2 kernel.
+- `FRACTALS_OPENCL12_ONLY=1` and `FRACTALS_OPENCL12_INCLUDE_CPU=1` test hooks for the OpenCL 1.2 fallback.
+
+### Changed
+
+- GPU auto-selection now prefers CUDA, then the device with the most compute units, then memory. This avoids choosing an iGPU that reports more shared memory than a discrete GPU.
+- GPU device descriptions now carry compute-unit counts for diagnostics and selection.
+
 ## [Fractals-v8] - 2026-11-29
 
 ### Added

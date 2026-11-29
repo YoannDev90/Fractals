@@ -52,7 +52,7 @@ dotnet test tests/Fractals.Tests/Fractals.Tests.csproj -c Release
 ## Features
 
 - Five fractals, cursor-centered zoom, progressive rendering, and undo/redo history.
-- CPU SIMD path plus an ILGPU CUDA/OpenCL backend with automatic fallback.
+- CPU SIMD path plus an ILGPU CUDA/OpenCL backend, an OpenCL 1.2 fallback for rusticl/older drivers, and automatic CPU fallback.
 - GPU device selector (`Auto`, `CPU`, or a specific device) in the panel.
 - Five quality presets and five iteration levels, with smooth coloring.
 - Runtime English/French UI with system-language detection and a language selector.

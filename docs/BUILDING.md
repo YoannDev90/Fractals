@@ -23,14 +23,15 @@ xvfb-run -a -s "-screen 0 1920x1080x24" \
 
 ## GPU rendering (optional)
 
-Rendering can be accelerated through **ILGPU** (CUDA or OpenCL). If no compatible GPU or runtime is available, the application automatically falls back to the SIMD CPU path.
+Rendering can be accelerated through **ILGPU** (CUDA or OpenCL). When ILGPU only sees OpenCL C 1.2 devices (for example Mesa Rusticl), the application uses a minimal **OpenCL 1.2** fallback kernel instead. If no compatible GPU or runtime is available, it automatically falls back to the SIMD CPU path.
 
 - **Windows**: the graphics driver usually provides OpenCL/CUDA.
 - **Linux AMD**: install an OpenCL runtime (ROCm OpenCL or Mesa Rusticl) **and** the ICD loader with the `libOpenCL.so` symlink.
   - Debian/Ubuntu: `sudo apt install ocl-icd-opencl-dev`
-  - Arch Linux: `sudo pacman -S ocl-icd rocm-opencl-runtime clinfo`, then `sudo usermod -aG render "$USER"` and log in again. If ROCm does not support your GPU, use Mesa Rusticl with `RUSTICL_ENABLE=radeonsi`.
+  - Arch Linux: `sudo pacman -S ocl-icd rocm-opencl-runtime clinfo`, then `sudo usermod -aG render "$USER"` and log in again. If ROCm does not support your GPU, use Mesa Rusticl with `RUSTICL_ENABLE=radeonsi`; the OpenCL 1.2 fallback handles it.
   - Fedora: `sudo dnf install ocl-icd-devel`
-  - Verify with `clinfo -l`: your GPU should appear. Without the `libOpenCL.so` symlink, ILGPU does not detect OpenCL and the CPU path is used.
+  - Verify with `clinfo -l`: your GPU should appear. Without the `libOpenCL.so` symlink, neither ILGPU nor the fallback can detect OpenCL and the CPU path is used.
+  - Mesa Rusticl often reports `Device OpenCL C version: OpenCL C 1.2`. ILGPU requires 2.0, so the fallback is expected and automatic.
 - **macOS**: OpenCL is deprecated; CPU fallback is expected.
 
 Configuration in `config.toml`:
@@ -53,7 +54,7 @@ The GPU computes in **FP32**. Below `gpu_min_scale` (the size of one pixel in co
 
 > The first GPU render includes kernel compilation by the driver; later renders reuse the compiled kernel.
 
-Diagnostics: `FRACTALS_GPU_FORCE_CPU=1` forces ILGPU's CPU accelerator (useful for testing the kernel without a GPU).
+Diagnostics: `FRACTALS_GPU_FORCE_CPU=1` forces ILGPU's CPU accelerator (useful for testing the kernel without a GPU). `FRACTALS_OPENCL12_ONLY=1` skips ILGPU and uses the OpenCL 1.2 fallback; `FRACTALS_OPENCL12_INCLUDE_CPU=1` lets that fallback enumerate CPU OpenCL devices too (useful for testing with POCL).
 
 ## Publishing
 

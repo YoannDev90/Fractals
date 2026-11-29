@@ -7,11 +7,18 @@ using ILGPU.Runtime;
 namespace Fractals
 {
     /// <summary>
-    /// Information about a GPU device exposed by ILGPU.
+    /// Information about a GPU device exposed by a GPU backend.
     /// </summary>
-    public sealed record GpuDeviceInfo(int Index, string Name, string Backend, long MemorySize)
+    public sealed record GpuDeviceInfo(
+        int Index,
+        string Name,
+        string Backend,
+        long MemorySize,
+        int ComputeUnits = 0)
     {
-        public string DisplayName => $"{Name} ({Backend}, {FormatMemory(MemorySize)})";
+        public string DisplayName => ComputeUnits > 0
+            ? $"{Name} ({Backend}, {FormatMemory(MemorySize)}, {ComputeUnits} CU)"
+            : $"{Name} ({Backend}, {FormatMemory(MemorySize)})";
 
         public static string FormatMemory(long bytes)
         {
@@ -33,6 +40,10 @@ namespace Fractals
 
         private readonly bool _forceCpuAccelerator;
         private readonly object _lock = new();
+        private readonly OpenCl12Renderer _openCl12 = new(
+            includeCpu: Environment.GetEnvironmentVariable("FRACTALS_OPENCL12_INCLUDE_CPU") == "1");
+        private readonly bool _forceOpenCl12 =
+            Environment.GetEnvironmentVariable("FRACTALS_OPENCL12_ONLY") == "1";
 
         private Context? _context;
         private Accelerator? _accelerator;
@@ -40,6 +51,7 @@ namespace Fractals
         private MemoryBuffer1D<uint, Stride1D.Dense>? _paletteBuffer;
         private Action<Index2D, ArrayView<uint>, ArrayView<uint>, int, float, float, float, float, float, int, int, float, int, float>? _kernel;
         private bool _disabled;
+        private bool _usingOpenCl12;
         private string? _initError;
         private int _consecutiveFailures;
         private int _configuredDeviceIndex = -1;
@@ -86,12 +98,13 @@ namespace Fractals
 
                 _configuredDeviceIndex = normalizedIndex;
                 _configuredDeviceName = normalizedName;
+                _openCl12.Configure(normalizedIndex, normalizedName);
                 ResetAccelerator();
             }
         }
 
         /// <summary>
-        /// Lists CUDA/OpenCL GPUs in a stable order (CUDA first, then name).
+        /// Lists CUDA/OpenCL GPUs in a stable order (CUDA first, then compute units).
         /// </summary>
         public IReadOnlyList<GpuDeviceInfo> GetDevices()
         {
@@ -99,6 +112,16 @@ namespace Fractals
             {
                 if (_deviceInfos != null)
                     return _deviceInfos;
+
+                if (_forceOpenCl12)
+                {
+                    _deviceInfos = _openCl12.GetDevices();
+                    if (_deviceInfos.Count > 0)
+                        LastError = null;
+                    else
+                        LastError = _openCl12.LastError;
+                    return _deviceInfos;
+                }
 
                 try
                 {
@@ -116,6 +139,20 @@ namespace Fractals
                 {
                     LastError = ex.Message;
                     _deviceInfos = Array.Empty<GpuDeviceInfo>();
+                }
+
+                if (!_forceCpuAccelerator && _deviceInfos.Count == 0)
+                {
+                    var fallbackDevices = _openCl12.GetDevices();
+                    if (fallbackDevices.Count > 0)
+                    {
+                        _deviceInfos = fallbackDevices;
+                        LastError = null;
+                    }
+                    else if (string.IsNullOrWhiteSpace(LastError))
+                    {
+                        LastError = _openCl12.LastError;
+                    }
                 }
 
                 return _deviceInfos;
@@ -169,6 +206,28 @@ namespace Fractals
             {
                 if (!EnsureInitialized(out error))
                     return false;
+
+                if (_usingOpenCl12)
+                {
+                    if (_openCl12.TryRender(
+                        width, height, fractalType, maxIter, scale, offsetX, offsetY,
+                        juliaReal, juliaImag, hueMultiplier, palette,
+                        out pixels, out error))
+                    {
+                        _consecutiveFailures = 0;
+                        LastError = null;
+                        return true;
+                    }
+
+                    _consecutiveFailures++;
+                    LastError = error;
+                    if (_consecutiveFailures >= 3)
+                    {
+                        _disabled = true;
+                        _initError = Localization.Format("LogGpuDisabledAfterFailures", error ?? "Unknown error");
+                    }
+                    return false;
+                }
 
                 try
                 {
@@ -235,6 +294,32 @@ namespace Fractals
                 return false;
             }
 
+            if (_usingOpenCl12)
+            {
+                if (_openCl12.TryEnsureInitialized(out error))
+                {
+                    DeviceName = _openCl12.DeviceName;
+                    DeviceBackend = "OpenCL 1.2";
+                    return true;
+                }
+
+                _disabled = true;
+                _initError = Localization.Format("LogGpuInitFailed", error ?? "Unknown error");
+                error = _initError;
+                return false;
+            }
+
+            if (_forceOpenCl12)
+            {
+                if (TryUseOpenCl12(out error))
+                    return true;
+
+                _disabled = true;
+                _initError = Localization.Format("LogGpuInitFailed", error ?? "Unknown error");
+                error = _initError;
+                return false;
+            }
+
             if (_accelerator != null && _kernel != null)
             {
                 error = null;
@@ -258,8 +343,17 @@ namespace Fractals
 
                 if (device == null)
                 {
+                    string? openClError = null;
+                    if (!_forceCpuAccelerator && TryUseOpenCl12(out openClError))
+                    {
+                        error = null;
+                        return true;
+                    }
+
                     _disabled = true;
-                    _initError = Localization.Get("LogNoGpu");
+                    _initError = string.IsNullOrWhiteSpace(openClError)
+                        ? Localization.Get("LogNoGpu")
+                        : Localization.Format("LogGpuInitFailed", openClError);
                     error = _initError;
                     return false;
                 }
@@ -276,11 +370,37 @@ namespace Fractals
             }
             catch (Exception ex)
             {
+                if (!_forceCpuAccelerator && TryUseOpenCl12(out var openClError))
+                {
+                    error = null;
+                    return true;
+                }
+
                 _disabled = true;
                 _initError = Localization.Format("LogGpuInitFailed", ex.Message);
                 error = _initError;
                 return false;
             }
+        }
+
+        private bool TryUseOpenCl12(out string? error)
+        {
+            var devices = _openCl12.GetDevices();
+            if (devices.Count == 0)
+            {
+                error = _openCl12.LastError;
+                return false;
+            }
+
+            _openCl12.Configure(_configuredDeviceIndex, _configuredDeviceName);
+            if (!_openCl12.TryEnsureInitialized(out error))
+                return false;
+
+            _usingOpenCl12 = true;
+            DeviceName = _openCl12.DeviceName;
+            DeviceBackend = "OpenCL 1.2";
+            LastError = null;
+            return true;
         }
 
         private Device? SelectDevice(IReadOnlyList<Device> devices)
@@ -298,6 +418,7 @@ namespace Fractals
 
             return devices
                 .OrderBy(d => d.AcceleratorType == AcceleratorType.Cuda ? 0 : 1)
+                .ThenByDescending(d => d.NumMultiprocessors)
                 .ThenByDescending(d => d.MemorySize)
                 .FirstOrDefault();
         }
@@ -318,7 +439,8 @@ namespace Fractals
                     index,
                     device.Name,
                     BackendName(device.AcceleratorType),
-                    device.MemorySize))
+                    device.MemorySize,
+                    device.NumMultiprocessors))
                 .ToList();
         }
 
@@ -336,6 +458,7 @@ namespace Fractals
             _paletteBuffer?.Dispose();
             _accelerator?.Dispose();
             _context?.Dispose();
+            _openCl12.ResetContext();
 
             _outputBuffer = null;
             _paletteBuffer = null;
@@ -343,6 +466,7 @@ namespace Fractals
             _context = null;
             _kernel = null;
             _disabled = false;
+            _usingOpenCl12 = false;
             _initError = null;
             _consecutiveFailures = 0;
             DeviceName = null;
@@ -459,6 +583,7 @@ namespace Fractals
             lock (_lock)
             {
                 ResetAccelerator();
+                _openCl12.Dispose();
                 _deviceInfos = null;
             }
         }
