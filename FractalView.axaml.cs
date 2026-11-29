@@ -10,6 +10,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using SN = System.Numerics;
+using Vec = System.Numerics.Vector<double>;
+using VecL = System.Numerics.Vector<long>;
 
 namespace Fractals
 {
@@ -318,11 +321,18 @@ namespace Fractals
             double juliaReal, double juliaImag, CancellationToken token)
         {
             var options = new ParallelOptions { CancellationToken = token };
+            bool useSimd = fractalType is FractalType.Mandelbrot or FractalType.Julia;
 
             Parallel.For(yStart, yEnd, options, py =>
             {
                 int rowBase = (py - yStart) * width;
                 double y0 = py * scale + offsetY;
+
+                if (useSimd)
+                {
+                    ComputeRowSimd(bandBuffer, rowBase, xCoords, width, y0, fractalType, maxIter, juliaReal, juliaImag);
+                    return;
+                }
 
                 for (int px = 0; px < width; px++)
                 {
@@ -338,6 +348,109 @@ namespace Fractals
                         : FractalColorizer.GetArgb(iter, maxIter, lastX, lastY);
                 }
             });
+        }
+
+        private static void ComputeRowSimd(uint[] bandBuffer, int rowBase, double[] xCoords, int width,
+            double y0, FractalType fractalType, int maxIter, double juliaReal, double juliaImag)
+        {
+            int lanes = Vec.Count;
+            bool isMandelbrot = fractalType == FractalType.Mandelbrot;
+
+            var zero = Vec.Zero;
+            var zeroMask = VecL.Zero;
+            var one = new Vec(1.0);
+            var two = new Vec(2.0);
+            var four = new Vec(4.0);
+            var quarter = new Vec(0.25);
+            var sixteenth = new Vec(0.0625);
+            var maxIterVector = new Vec(maxIter);
+            var y0Vector = new Vec(y0);
+            var juliaRealVector = new Vec(juliaReal);
+            var juliaImagVector = new Vec(juliaImag);
+
+            int px = 0;
+            for (; px + lanes <= width; px += lanes)
+            {
+                var x0 = new Vec(xCoords.AsSpan(px, lanes));
+
+                Vec vx, vy, cReal, cImag;
+                if (isMandelbrot)
+                {
+                    vx = zero;
+                    vy = zero;
+                    cReal = x0;
+                    cImag = y0Vector;
+                }
+                else
+                {
+                    vx = x0;
+                    vy = y0Vector;
+                    cReal = juliaRealVector;
+                    cImag = juliaImagVector;
+                }
+
+                Vec counts = zero;
+                VecL outsideMask = zeroMask;
+                if (isMandelbrot)
+                {
+                    // Points inside the main cardioid or the period-2 bulb are skipped.
+                    var dx = x0 - quarter;
+                    var yy = y0Vector * y0Vector;
+                    var q = dx * dx + yy;
+                    var insideCardioid = SN.Vector.LessThanOrEqual(q * (q + dx), quarter * yy);
+                    var xPlusOne = x0 + one;
+                    var insideBulb = SN.Vector.LessThanOrEqual(xPlusOne * xPlusOne + yy, sixteenth);
+                    var inside = insideCardioid | insideBulb;
+                    outsideMask = SN.Vector.Equals(inside, zeroMask);
+                    counts = SN.Vector.ConditionalSelect(inside, maxIterVector, zero);
+                }
+
+                Vec lastX = zero;
+                Vec lastY = zero;
+                VecL previousActive = isMandelbrot ? outsideMask : new VecL(-1L);
+
+                for (int i = 0; i < maxIter; i++)
+                {
+                    var magnitude = vx * vx + vy * vy;
+                    var active = SN.Vector.LessThanOrEqual(magnitude, four);
+                    if (isMandelbrot)
+                        active &= outsideMask;
+
+                    // Mémorise z pour les points qui viennent de s'échapper
+                    // (une seule fois, pas à chaque itération suivante).
+                    var justEscaped = previousActive & SN.Vector.OnesComplement(active);
+                    lastX = SN.Vector.ConditionalSelect(justEscaped, vx, lastX);
+                    lastY = SN.Vector.ConditionalSelect(justEscaped, vy, lastY);
+
+                    if (SN.Vector.EqualsAll(active, zeroMask))
+                        break;
+
+                    var newX = vx * vx - vy * vy + cReal;
+                    vy = two * vx * vy + cImag;
+                    vx = newX;
+
+                    counts += SN.Vector.ConditionalSelect(active, one, zero);
+                    previousActive = active;
+                }
+
+                for (int lane = 0; lane < lanes; lane++)
+                {
+                    int iter = (int)counts[lane];
+                    bandBuffer[rowBase + px + lane] =
+                        FractalColorizer.GetArgb(iter, maxIter, lastX[lane], lastY[lane]);
+                }
+            }
+
+            // Reste de la ligne (largeur non multiple de Vec.Count).
+            for (; px < width; px++)
+            {
+                int iter = FractalCalculator.Calculate(
+                    fractalType, xCoords[px], y0, maxIter,
+                    juliaReal, juliaImag,
+                    out double lastX, out double lastY);
+
+                bandBuffer[rowBase + px] = FractalColorizer.GetArgb(iter, maxIter, lastX, lastY);
+            }
         }
 
         private static void CopyBandToBitmap(WriteableBitmap bitmap, uint[] bandBuffer, int width, int yStart, int yEnd)
