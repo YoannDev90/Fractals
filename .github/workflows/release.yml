@@ -41,7 +41,7 @@ jobs:
               --self-contained true \
               -p:PublishSingleFile=true \
               -p:IncludeNativeLibrariesForSelfExtract=true \
-              -p:PublishTrimmed=true \
+              -p:PublishTrimmed=false \
               -p:EnableCompressionInSingleFile=true \
               -p:DebuggerSupport=false \
               -p:DebugType=None \
