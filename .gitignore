@@ -1,6 +1,13 @@
 bin/
 obj/
 .idea/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userprefs
+.DS_Store
+Thumbs.db
 /packages/
 riderModule.iml
 /_ReSharper.Caches/
@@ -9,3 +16,8 @@ publish/
 dist/
 out/
 *.trx
+*.log
+*.tmp
+coverage/
+*.coverage
+*.coveragexml

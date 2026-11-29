@@ -1,0 +1,93 @@
+name: Bug report
+description: Report a reproducible problem with Fractals
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please fill in as much detail as possible.
+        For security issues, use the private security advisory link instead.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the problem.
+      placeholder: The application crashes when...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce the issue?
+      placeholder: |
+        1. Launch the app
+        2. Press F2
+        3. Zoom with +
+        4. See error
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Fractals version
+      description: Release tag or commit SHA.
+      placeholder: Fractals-v6 / 5d8696a
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Rendering backend
+      options:
+        - Auto
+        - CPU
+        - GPU (CUDA)
+        - GPU (OpenCL)
+        - Unknown
+    validations:
+      required: true
+
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU / driver
+      description: Device name and driver version, if GPU rendering was used.
+      placeholder: NVIDIA RTX 4070 / driver 555.42
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from the Fractals log.
+      render: text
+      placeholder: Paste log lines here.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I reproduced this on the latest release or master.
+          required: true
+        - label: I searched existing issues for duplicates.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true
