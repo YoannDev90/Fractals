@@ -88,7 +88,7 @@ gpu_min_scale = 0.0001
 gpu_device = -1
 # GPU name substring, takes precedence over gpu_device (e.g. "gfx1030")
 gpu_device_name = ""
-# Rows are computed in bands; band height is 4x this value (clamped between 8 and 128)
+# Rows are computed in bands; band height is 32x this value (clamped between 64 and 256)
 refresh_every_n_lines = 5
 # Show progress during rendering
 show_progress = true

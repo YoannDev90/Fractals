@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The format is based on 
 - **Copy logs** button in the GPU section, with localized confirmation and failure feedback.
 - GPU detection errors are now written to the log to simplify driver troubleshooting.
 
+### Changed
+
+- CPU rendering is faster: smooth coloring no longer takes a square root per pixel and precomputes the hue step, progressive bands are larger (fewer bitmap locks and UI updates), full-width bands use a single memory copy, and Newton now uses the SIMD row kernel.
+- `refresh_every_n_lines` now controls bands of 32x its value (clamped to 64-256 rows) instead of 4x (clamped to 8-128).
+
 ## [Fractals-v7] - 2026-11-29
 
 ### Added

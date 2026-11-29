@@ -486,7 +486,7 @@ namespace Fractals
             }
 
             bool reportProgress = showProgress && _config.ShowProgress;
-            int bandHeight = Math.Clamp(_config.RefreshEveryNLines * 4, 8, 128);
+            int bandHeight = Math.Clamp(_config.RefreshEveryNLines * 32, 64, 256);
             var bandBuffer = new uint[bandHeight * width];
             var stopwatch = Stopwatch.StartNew();
 
@@ -572,15 +572,23 @@ namespace Fractals
             var options = new ParallelOptions { CancellationToken = token };
             bool useSimd = fractalType is FractalType.Mandelbrot or FractalType.Julia
                 or FractalType.BurningShip or FractalType.Tricorn;
+            double hueScale = 360.0 * FractalColorizer.HueMultiplier / maxIter;
 
             Parallel.For(yStart, yEnd, options, py =>
             {
                 int rowBase = (py - yStart) * width;
                 double y0 = py * scale + offsetY;
 
+                if (fractalType == FractalType.Newton)
+                {
+                    ComputeNewtonRowSimd(bandBuffer, rowBase, xCoords, width, y0, maxIter);
+                    return;
+                }
+
                 if (useSimd)
                 {
-                    ComputeRowSimd(bandBuffer, rowBase, xCoords, width, y0, fractalType, maxIter, juliaReal, juliaImag);
+                    ComputeRowSimd(bandBuffer, rowBase, xCoords, width, y0, fractalType, maxIter,
+                        juliaReal, juliaImag, hueScale);
                     return;
                 }
 
@@ -595,13 +603,14 @@ namespace Fractals
 
                     bandBuffer[rowBase + px] = fractalType == FractalType.Newton
                         ? FractalColorizer.GetNewtonArgb(iter, maxIter, lastX, lastY)
-                        : FractalColorizer.GetArgb(iter, maxIter, lastX, lastY);
+                        : FractalColorizer.GetArgb(iter, maxIter, lastX, lastY, hueScale);
                 }
             });
         }
 
         private static void ComputeRowSimd(uint[] bandBuffer, int rowBase, double[] xCoords, int width,
-            double y0, FractalType fractalType, int maxIter, double juliaReal, double juliaImag)
+            double y0, FractalType fractalType, int maxIter, double juliaReal, double juliaImag,
+            double hueScale)
         {
             int lanes = Vec.Count;
             bool isMandelbrot = fractalType == FractalType.Mandelbrot;
@@ -695,7 +704,7 @@ namespace Fractals
                 {
                     int iter = (int)counts[lane];
                     bandBuffer[rowBase + px + lane] =
-                        FractalColorizer.GetArgb(iter, maxIter, lastX[lane], lastY[lane]);
+                        FractalColorizer.GetArgb(iter, maxIter, lastX[lane], lastY[lane], hueScale);
                 }
             }
 
@@ -707,7 +716,89 @@ namespace Fractals
                     juliaReal, juliaImag,
                     out double lastX, out double lastY);
 
-                bandBuffer[rowBase + px] = FractalColorizer.GetArgb(iter, maxIter, lastX, lastY);
+                bandBuffer[rowBase + px] = FractalColorizer.GetArgb(iter, maxIter, lastX, lastY, hueScale);
+            }
+        }
+
+        private static void ComputeNewtonRowSimd(uint[] bandBuffer, int rowBase, double[] xCoords, int width,
+            double y0, int maxIter)
+        {
+            int lanes = Vec.Count;
+            var zero = Vec.Zero;
+            var zeroMask = VecL.Zero;
+            var one = new Vec(1.0);
+            var two = new Vec(2.0);
+            var three = new Vec(3.0);
+            var tolerance = new Vec(1e-10);
+            var singularDenominator = new Vec(1e-24);
+            var y0Vector = new Vec(y0);
+
+            int px = 0;
+            for (; px + lanes <= width; px += lanes)
+            {
+                var vx = new Vec(xCoords.AsSpan(px, lanes));
+                var vy = y0Vector;
+                var counts = zero;
+                var active = new VecL(-1L);
+                var lastX = zero;
+                var lastY = zero;
+
+                for (int i = 0; i < maxIter; i++)
+                {
+                    var x2 = vx * vx - vy * vy;
+                    var y2 = two * vx * vy;
+
+                    var x3 = x2 * vx - y2 * vy - one;
+                    var y3 = x2 * vy + y2 * vx;
+
+                    var denomX = three * x2;
+                    var denomY = three * y2;
+                    var denom = denomX * denomX + denomY * denomY;
+                    var validDenominator = SN.Vector.GreaterThanOrEqual(denom, singularDenominator);
+                    var safeDenom = SN.Vector.ConditionalSelect(validDenominator, denom, one);
+
+                    var divX = (x3 * denomX + y3 * denomY) / safeDenom;
+                    var divY = (y3 * denomX - x3 * denomY) / safeDenom;
+                    divX = SN.Vector.ConditionalSelect(active, divX, zero);
+                    divY = SN.Vector.ConditionalSelect(active, divY, zero);
+
+                    vx = SN.Vector.ConditionalSelect(active, vx - divX, vx);
+                    vy = SN.Vector.ConditionalSelect(active, vy - divY, vy);
+
+                    var converged = SN.Vector.LessThan(SN.Vector.Abs(divX), tolerance)
+                        & SN.Vector.LessThan(SN.Vector.Abs(divY), tolerance);
+                    var stillActive = active & SN.Vector.OnesComplement(converged) & validDenominator;
+                    var justStopped = active & SN.Vector.OnesComplement(stillActive);
+
+                    lastX = SN.Vector.ConditionalSelect(justStopped, vx, lastX);
+                    lastY = SN.Vector.ConditionalSelect(justStopped, vy, lastY);
+
+                    counts += SN.Vector.ConditionalSelect(stillActive, one, zero);
+                    active = stillActive;
+
+                    if (SN.Vector.EqualsAll(active, zeroMask))
+                        break;
+                }
+
+                // Lanes that reach maxIter keep their final z for coloring.
+                lastX = SN.Vector.ConditionalSelect(active, vx, lastX);
+                lastY = SN.Vector.ConditionalSelect(active, vy, lastY);
+
+                for (int lane = 0; lane < lanes; lane++)
+                {
+                    int iter = (int)counts[lane];
+                    bandBuffer[rowBase + px + lane] =
+                        FractalColorizer.GetNewtonArgb(iter, maxIter, lastX[lane], lastY[lane]);
+                }
+            }
+
+            for (; px < width; px++)
+            {
+                int iter = FractalCalculator.Calculate(
+                    FractalType.Newton, xCoords[px], y0, maxIter, 0, 0,
+                    out double lastX, out double lastY);
+
+                bandBuffer[rowBase + px] = FractalColorizer.GetNewtonArgb(iter, maxIter, lastX, lastY);
             }
         }
 
@@ -720,16 +811,28 @@ namespace Fractals
                 byte* destination = (byte*)framebuffer.Address;
                 int stride = framebuffer.RowBytes;
                 int rowBytes = width * sizeof(uint);
+                long totalBytes = (long)rowBytes * (yEnd - yStart);
 
                 fixed (uint* source = bandBuffer)
                 {
-                    for (int py = yStart; py < yEnd; py++)
+                    if (stride == rowBytes)
                     {
                         Buffer.MemoryCopy(
-                            source + (long)(py - yStart) * width,
-                            destination + (long)py * stride,
-                            rowBytes,
-                            rowBytes);
+                            source,
+                            destination + (long)yStart * stride,
+                            totalBytes,
+                            totalBytes);
+                    }
+                    else
+                    {
+                        for (int py = yStart; py < yEnd; py++)
+                        {
+                            Buffer.MemoryCopy(
+                                source + (long)(py - yStart) * width,
+                                destination + (long)py * stride,
+                                rowBytes,
+                                rowBytes);
+                        }
                     }
                 }
             }

@@ -71,18 +71,22 @@ Fractals/
         ├── AppConfigTests.cs
         ├── FractalCalculatorTests.cs
         ├── FractalColorizerTests.cs
+        ├── FractalLoggerTests.cs
         ├── FractalPresetManagerTests.cs
-        └── GpuFractalRendererTests.cs
+        ├── FractalSimdTests.cs
+        ├── GpuFractalRendererTests.cs
+        └── LocalizationTests.cs
 ```
 
 ## Optimizations
 
 - **Unsafe code**: direct memory access for fast pixel manipulation.
 - **Asynchronous rendering**: the UI stays responsive during computation.
-- **Progressive refresh**: updates every few lines for visual feedback.
+- **Progressive refresh**: 64-256 row bands reduce per-band bitmap locks and UI updates.
 - **Per-fractal escape algorithms**: specialized loops for each fractal type.
-- **SIMD**: `Vector<double>` row kernels for Mandelbrot, Julia, Burning Ship, and Tricorn.
-- **Smooth coloring**: logarithmic interpolation for fluid colors.
+- **SIMD**: `Vector<double>` row kernels for Mandelbrot, Julia, Burning Ship, Tricorn, and Newton.
+- **Smooth coloring**: logarithmic interpolation with a precomputed hue step and no per-pixel square root.
+- **Fast pixel copy**: full-width bands use one `Buffer.MemoryCopy` instead of one copy per row.
 - **GPU rendering**: ILGPU kernels for CUDA/OpenCL with automatic CPU fallback.
 - **Adaptive precision**: FP32 on GPU, FP64 on CPU for deep zooms.
 - **Runtime localization**: dictionary-backed `Localization` service with XAML bindings, so language changes refresh the panel without restarting.

@@ -51,16 +51,22 @@ namespace Fractals
         /// Computes the ARGB color (0xAARRGGBB) of a pixel.
         /// </summary>
         public static uint GetArgb(int iter, int maxIter, double lastX, double lastY)
+            => GetArgb(iter, maxIter, lastX, lastY, 360.0 * _hueMultiplier / maxIter);
+
+        /// <summary>
+        /// Computes the ARGB color using a precomputed hue scale (degrees per iteration).
+        /// </summary>
+        public static uint GetArgb(int iter, int maxIter, double lastX, double lastY, double hueScale)
         {
             if (iter >= maxIter)
                 return 0xFF000000;
 
-            double zn = Math.Sqrt(lastX * lastX + lastY * lastY);
-            double smooth = iter + 1 - Math.Log(Math.Log(zn)) / Ln2;
+            double r2 = lastX * lastX + lastY * lastY;
+            double smooth = iter + 1 - Math.Log2(0.5 * Math.Log(r2));
             if (double.IsNaN(smooth) || double.IsInfinity(smooth))
                 smooth = iter;
 
-            double hue = 360.0 * (smooth / maxIter * _hueMultiplier) % 360.0;
+            double hue = smooth * hueScale % 360.0;
             if (hue < 0)
                 hue += 360.0;
 
