@@ -53,6 +53,7 @@ namespace Fractals
 
         // Position de la souris
         private Point _lastMousePosition;
+        private long _lastCursorUpdateTicks;
 
         // Statistiques de génération
         private double _generationSpeed;
@@ -131,6 +132,14 @@ namespace Fractals
         private void OnPointerMoved(object? sender, PointerEventArgs e)
         {
             _lastMousePosition = e.GetPosition(this);
+
+            // Les événements souris peuvent arriver à plusieurs kHz : on limite
+            // la mise à jour des TextBlocks à ~60 Hz.
+            long now = Environment.TickCount64;
+            if (now - _lastCursorUpdateTicks < 16)
+                return;
+            _lastCursorUpdateTicks = now;
+
             var (mouseX, mouseY) = GetComplexCoordinatesAtMouse();
             _panelManager.UpdateCursorDisplay(mouseX, mouseY);
         }
