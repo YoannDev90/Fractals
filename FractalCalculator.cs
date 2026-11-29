@@ -146,38 +146,38 @@ namespace Fractals
         /// </summary>
         private static int CalculateNewton(double x0, double y0, int maxIter, out double lastX, out double lastY)
         {
+            const double convergenceTolerance = 1e-10;
+            // denom vaut |3z²|² ; ce seuil correspond à |3z²| < 1e-12.
+            const double singularDenominator = 1e-24;
+
             double x = x0, y = y0;
             int iter = 0;
-            const double tolerance = 0.0001;
 
             while (iter < maxIter)
             {
-                // Calcul de z³
+                // z²
                 double x2 = x * x - y * y;
                 double y2 = 2 * x * y;
-                double x3 = x2 * x - y2 * y;
-                double y3 = x2 * y + y2 * x;
 
                 // z³ - 1
-                x3 -= 1;
+                double x3 = x2 * x - y2 * y - 1;
+                double y3 = x2 * y + y2 * x;
 
                 // 3z²
-                double denom_x = 3 * (x * x - y * y);
-                double denom_y = 3 * (2 * x * y);
+                double denomX = 3 * x2;
+                double denomY = 3 * y2;
 
-                // Division complexe: (z³ - 1) / (3z²)
-                double denom = denom_x * denom_x + denom_y * denom_y;
-                if (denom < tolerance) break;
+                double denom = denomX * denomX + denomY * denomY;
+                if (denom < singularDenominator) break;
 
-                double div_x = (x3 * denom_x + y3 * denom_y) / denom;
-                double div_y = (y3 * denom_x - x3 * denom_y) / denom;
+                // (z³ - 1) / (3z²)
+                double divX = (x3 * denomX + y3 * denomY) / denom;
+                double divY = (y3 * denomX - x3 * denomY) / denom;
 
-                // z = z - (z³ - 1) / (3z²)
-                x -= div_x;
-                y -= div_y;
+                x -= divX;
+                y -= divY;
 
-                // Vérifier la convergence vers une racine
-                if (Math.Abs(div_x) < tolerance && Math.Abs(div_y) < tolerance)
+                if (Math.Abs(divX) < convergenceTolerance && Math.Abs(divY) < convergenceTolerance)
                     break;
 
                 iter++;

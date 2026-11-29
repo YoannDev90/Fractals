@@ -66,6 +66,27 @@ namespace Fractals
         }
 
         /// <summary>
+        /// Couleur spécifique à la fractale de Newton : teinte selon la racine
+        /// atteinte (z³ = 1) et luminosité selon la vitesse de convergence.
+        /// </summary>
+        public static uint GetNewtonArgb(int iter, int maxIter, double lastX, double lastY)
+        {
+            if (iter >= maxIter)
+                return 0xFF000000;
+
+            double angle = Math.Atan2(lastY, lastX);
+            int root = (int)Math.Floor((angle + Math.PI) / (2.0 * Math.PI) * 3.0) % 3;
+            if (root < 0)
+                root += 3;
+
+            double t = Math.Clamp(iter / (double)maxIter, 0.0, 1.0);
+            double hue = (root * 120.0 + t * 60.0) % 360.0;
+            double value = 0.55 + 0.45 * (1.0 - t);
+
+            return HsvToArgb(hue, 0.75, value);
+        }
+
+        /// <summary>
         /// Calcule la couleur d'un pixel (compatibilité).
         /// </summary>
         public static Color GetColor(int iter, int maxIter, double lastX, double lastY)

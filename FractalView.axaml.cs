@@ -333,7 +333,9 @@ namespace Fractals
                         juliaReal, juliaImag,
                         out double lastX, out double lastY);
 
-                    bandBuffer[rowBase + px] = FractalColorizer.GetArgb(iter, maxIter, lastX, lastY);
+                    bandBuffer[rowBase + px] = fractalType == FractalType.Newton
+                        ? FractalColorizer.GetNewtonArgb(iter, maxIter, lastX, lastY)
+                        : FractalColorizer.GetArgb(iter, maxIter, lastX, lastY);
                 }
             });
         }
