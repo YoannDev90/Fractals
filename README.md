@@ -1,9 +1,10 @@
 # 🎨 Fractals Explorer - Explorateur de Fractales Interactif
 
-Une application interactive multi-plateforme pour explorer et générer des fractales (Mandelbrot, Julia, Burning Ship, Tricorn, Newton) en haute résolution, développée avec Avalonia UI et .NET 9.
+Une application interactive multi-plateforme pour explorer et générer des fractales (Mandelbrot, Julia, Burning Ship, Tricorn, Newton) en haute résolution, développée avec Avalonia UI et .NET 11.
 
-![Fractals](https://img.shields.io/badge/.NET-9.0-512BD4?style=flat-square&logo=dotnet)
-![Avalonia](https://img.shields.io/badge/Avalonia-11.3.7-8B44AC?style=flat-square)
+![Fractals](https://img.shields.io/badge/.NET-11.0-512BD4?style=flat-square&logo=dotnet)
+![Avalonia](https://img.shields.io/badge/Avalonia-11.3.23-8B44AC?style=flat-square)
+![CI](https://github.com/YoannDev90/Fractals/actions/workflows/ci.yml/badge.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey?style=flat-square)
 
 ## 📥 Téléchargement
@@ -179,9 +180,9 @@ Téléchargez la dernière version pour votre système d'exploitation :
 
 ### Technologies utilisées
 
-- **.NET 9.0** : Framework moderne et performant
-- **Avalonia UI 11.3.7** : Interface utilisateur multi-plateforme
-- **C# 12** : Langage avec code unsafe pour optimisation
+- **.NET 11.0** : Framework moderne et performant
+- **Avalonia UI 11.3.23** : Interface utilisateur multi-plateforme
+- **C# 15** : Langage avec code unsafe pour optimisation
 - **SkiaSharp** : Moteur de rendu graphique
 
 ### Structure du projet
@@ -210,7 +211,7 @@ Fractals/
 ## 🛠️ Compilation
 
 ### Prérequis
-- **.NET 9.0 SDK** : [Télécharger](https://dotnet.microsoft.com/download/dotnet/9.0)
+- **.NET 11.0 SDK** : [Télécharger](https://dotnet.microsoft.com/download/dotnet/11.0)
 
 ### Depuis les sources
 
@@ -227,6 +228,9 @@ dotnet build
 
 # Lancer
 dotnet run
+
+# Tests
+dotnet test
 ```
 
 ### Publication pour distribution
@@ -288,6 +292,11 @@ dotnet publish -c Release \
 ```
 
 Les exécutables optimisés seront générés dans `./publish/<platform>/`
+
+### Intégration continue et releases
+
+- `.github/workflows/ci.yml` compile et teste le projet à chaque push et pull request.
+- `.github/workflows/release.yml` publie automatiquement les binaires Windows, Linux et macOS lors de la création d'un tag `v*` ou `Fractals-v*`, puis les attache à la release GitHub.
 
 ## 🤝 Contribution
 
