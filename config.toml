@@ -78,6 +78,10 @@ name = "Très détaillé"
 max_iterations = 2000
 
 [rendering]
+# Backend de rendu : "auto" (GPU si disponible, sinon CPU), "cpu" ou "gpu"
+backend = "auto"
+# En dessous de cette échelle (taille d'un pixel en unités complexes), le CPU FP64 est utilisé
+gpu_min_scale = 0.0001
 # Les lignes sont calculées par bandes ; la hauteur de bande vaut 4× cette valeur (bornée entre 8 et 128)
 refresh_every_n_lines = 5
 # Afficher la progression pendant la génération

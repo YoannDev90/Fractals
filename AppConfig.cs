@@ -33,6 +33,8 @@ namespace Fractals
         // Rendering
         public int RefreshEveryNLines { get; set; } = 5;
         public bool ShowProgress { get; set; } = true;
+        public string RenderingBackend { get; set; } = "auto";
+        public double GpuMinScale { get; set; } = 0.0001;
 
         // Colors
         public double ColorSaturation { get; set; } = 0.8;
@@ -139,6 +141,8 @@ namespace Fractals
                 {
                     config.RefreshEveryNLines = GetInt(rendering, "refresh_every_n_lines", 5);
                     config.ShowProgress = GetBool(rendering, "show_progress", true);
+                    config.RenderingBackend = NormalizeBackend(GetString(rendering, "backend", "auto"));
+                    config.GpuMinScale = GetDouble(rendering, "gpu_min_scale", 0.0001);
                 }
 
                 // Charger Colors
@@ -235,6 +239,12 @@ namespace Fractals
         private static bool GetBool(TomlTable table, string key, bool defaultValue)
         {
             return table.TryGetValue(key, out var value) && value is bool b ? b : defaultValue;
+        }
+
+        private static string NormalizeBackend(string value)
+        {
+            var normalized = value.Trim().ToLowerInvariant();
+            return normalized is "auto" or "cpu" or "gpu" ? normalized : "auto";
         }
 
         public string GetLogDirectory()
