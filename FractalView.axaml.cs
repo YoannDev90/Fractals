@@ -6,8 +6,10 @@ using Avalonia.Media.Imaging;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using SN = System.Numerics;
@@ -24,6 +26,8 @@ namespace Fractals
         private readonly FractalPresetManager _presetManager;
         private readonly FractalPanelManager _panelManager;
         private readonly AppConfig _config;
+        private IReadOnlyList<GpuDeviceInfo> _gpuDevices = Array.Empty<GpuDeviceInfo>();
+        private bool _gpuDevicesLogged;
 
         // État actuel de la fractale
         private FractalType _currentFractalType = FractalType.Mandelbrot;
@@ -88,6 +92,10 @@ namespace Fractals
             _presetManager.SetQualityIndex(_config.DefaultQuality);
             _presetManager.SetIterationIndex(_config.DefaultIterations);
             _panelManager = new FractalPanelManager(this);
+            _panelManager.SetGpuDeviceSelectedHandler(OnGpuDeviceSelected);
+            GpuFractalRenderer.Shared.Configure(_config.GpuDeviceIndex, _config.GpuDeviceName);
+            _logger.Log($"Rendu configuré : backend={_config.RenderingBackend}, " +
+                        $"gpu_device={_config.GpuDeviceIndex}, gpu_device_name='{_config.GpuDeviceName}'");
             ApplyUiConfig();
 
             if (!_config.ShowPanelOnStartup)
@@ -126,6 +134,7 @@ namespace Fractals
                 _logger.Log("Initialisation de la vue");
                 UpdateAllDisplays();
                 await GenerateFractalAsync(true);
+                _ = LoadGpuDevicesAsync();
             };
 
             this.PointerMoved += OnPointerMoved;
@@ -150,6 +159,75 @@ namespace Fractals
         private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
         {
             // Gestion future des clics
+        }
+
+        private async Task LoadGpuDevicesAsync()
+        {
+            try
+            {
+                _gpuDevices = await Task.Run(() => GpuFractalRenderer.Shared.GetDevices());
+            }
+            catch (Exception ex)
+            {
+                _logger.Log($"Énumération GPU impossible : {ex.Message}", "WARNING");
+                _gpuDevices = Array.Empty<GpuDeviceInfo>();
+            }
+
+            bool updated = await Dispatcher.UIThread.InvokeAsync(() =>
+                _panelManager.UpdateGpuDeviceDisplay(
+                    _gpuDevices,
+                    _config.GpuDeviceIndex,
+                    _config.GpuDeviceName,
+                    _config.RenderingBackend));
+
+            _logger.Log(
+                updated
+                    ? $"Sélecteur GPU mis à jour ({_gpuDevices.Count} device(s))."
+                    : "Contrôle GpuDeviceList introuvable.",
+                updated ? "INFO" : "WARNING");
+
+            if (!_gpuDevicesLogged)
+            {
+                _logger.Log(GpuFractalRenderer.Shared.DescribeDevices());
+                _gpuDevicesLogged = true;
+            }
+        }
+
+        private void OnGpuDeviceSelected(int selection)
+        {
+            switch (selection)
+            {
+                case -2:
+                    _config.RenderingBackend = "cpu";
+                    _config.GpuDeviceIndex = -1;
+                    _config.GpuDeviceName = "";
+                    _logger.Log("Backend de rendu : CPU (FP64)");
+                    break;
+
+                case -1:
+                    _config.RenderingBackend = "auto";
+                    _config.GpuDeviceIndex = -1;
+                    _config.GpuDeviceName = "";
+                    _logger.Log("Backend de rendu : auto (GPU le plus rapide)");
+                    break;
+
+                default:
+                    _config.RenderingBackend = "gpu";
+                    _config.GpuDeviceIndex = selection;
+                    _config.GpuDeviceName = "";
+                    var device = _gpuDevices.FirstOrDefault(d => d.Index == selection);
+                    _logger.Log($"Backend de rendu : GPU [{selection}] {device?.DisplayName ?? "inconnu"}");
+                    break;
+            }
+
+            GpuFractalRenderer.Shared.Configure(_config.GpuDeviceIndex, _config.GpuDeviceName, forceReset: true);
+            _panelManager.UpdateGpuDeviceDisplay(
+                _gpuDevices,
+                _config.GpuDeviceIndex,
+                _config.GpuDeviceName,
+                _config.RenderingBackend);
+
+            _ = GenerateFractalAsync(showProgress: true);
         }
 
         private void ApplyUiConfig()
@@ -300,7 +378,7 @@ namespace Fractals
 
                     await SaveStateToHistoryAsync();
 
-                    _logger.Log($"Génération GPU ({GpuFractalRenderer.Shared.DeviceName}) - " +
+                    _logger.Log($"Génération GPU ({GpuFractalRenderer.Shared.DeviceBackend} - {GpuFractalRenderer.Shared.DeviceName}) - " +
                                 $"Durée: {_lastGenerationTime.TotalSeconds:F2}s, " +
                                 $"Vitesse: {_generationSpeed:F1} lignes/s");
                     return;

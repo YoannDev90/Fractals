@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 
 namespace Fractals
@@ -16,10 +18,19 @@ namespace Fractals
 
         private readonly UserControl _view;
         private readonly Dictionary<string, Control> _controls = new();
+        private Action<int>? _gpuDeviceSelected;
 
         public FractalPanelManager(UserControl view)
         {
             _view = view;
+        }
+
+        /// <summary>
+        /// Enregistre le callback du sélecteur de device GPU.
+        /// </summary>
+        public void SetGpuDeviceSelectedHandler(Action<int> handler)
+        {
+            _gpuDeviceSelected = handler;
         }
 
         /// <summary>
@@ -195,6 +206,92 @@ namespace Fractals
 
                 iterationList.Children.Add(textBlock);
             }
+        }
+
+        /// <summary>
+        /// Met à jour le sélecteur de device GPU.
+        /// -1 = auto, -2 = CPU, >= 0 = index du device.
+        /// </summary>
+        public bool UpdateGpuDeviceDisplay(
+            IReadOnlyList<GpuDeviceInfo> devices,
+            int selectedIndex,
+            string selectedName,
+            string backend)
+        {
+            var list = Find<StackPanel>("GpuDeviceList");
+            if (list == null) return false;
+
+            list.Children.Clear();
+
+            bool cpuSelected = string.Equals(backend, "cpu", StringComparison.OrdinalIgnoreCase);
+            int matchedIndex = -1;
+
+            if (!string.IsNullOrEmpty(selectedName))
+            {
+                foreach (var device in devices)
+                {
+                    if (device.Name.Contains(selectedName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        matchedIndex = device.Index;
+                        break;
+                    }
+                }
+            }
+            else if (selectedIndex >= 0)
+            {
+                foreach (var device in devices)
+                {
+                    if (device.Index == selectedIndex)
+                    {
+                        matchedIndex = selectedIndex;
+                        break;
+                    }
+                }
+            }
+
+            bool autoSelected = !cpuSelected && matchedIndex < 0;
+
+            AddGpuItem(list, "Auto (GPU le plus rapide)", -1, autoSelected);
+            AddGpuItem(list, "CPU (FP64)", -2, cpuSelected);
+
+            foreach (var device in devices)
+            {
+                AddGpuItem(
+                    list,
+                    $"[{device.Index}] {device.DisplayName}",
+                    device.Index,
+                    !cpuSelected && device.Index == matchedIndex);
+            }
+
+            if (devices.Count == 0)
+            {
+                list.Children.Add(new TextBlock
+                {
+                    Text = "Aucun GPU OpenCL/CUDA détecté",
+                    FontSize = 13,
+                    Foreground = UnselectedBrush,
+                    FontStyle = FontStyle.Italic,
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+
+            return true;
+        }
+
+        private void AddGpuItem(StackPanel list, string label, int selection, bool isSelected)
+        {
+            var textBlock = new TextBlock
+            {
+                Text = label,
+                FontSize = 14,
+                Foreground = isSelected ? _selectedBrush : UnselectedBrush,
+                FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal,
+                Cursor = new Cursor(StandardCursorType.Hand),
+                TextWrapping = TextWrapping.Wrap
+            };
+
+            textBlock.PointerPressed += (_, _) => _gpuDeviceSelected?.Invoke(selection);
+            list.Children.Add(textBlock);
         }
 
         /// <summary>

@@ -92,4 +92,40 @@ public class GpuFractalRendererTests
         Assert.Null(pixels);
         Assert.NotNull(error);
     }
+
+    [Fact]
+    public void GetDevices_ReturnsStableIndices()
+    {
+        using var renderer = new GpuFractalRenderer(forceCpuAccelerator: true);
+        var devices = renderer.GetDevices();
+
+        Assert.NotNull(devices);
+        for (int i = 0; i < devices.Count; i++)
+        {
+            Assert.Equal(i, devices[i].Index);
+            Assert.False(string.IsNullOrWhiteSpace(devices[i].Name));
+            Assert.False(string.IsNullOrWhiteSpace(devices[i].Backend));
+        }
+
+        Assert.False(string.IsNullOrWhiteSpace(renderer.DescribeDevices()));
+    }
+
+    [Fact]
+    public void Configure_InvalidSelection_FallsBackToCpuAccelerator()
+    {
+        using var renderer = new GpuFractalRenderer(forceCpuAccelerator: true);
+        renderer.Configure(999, "missing-device", forceReset: true);
+
+        Assert.True(renderer.IsAvailable);
+        Assert.NotNull(renderer.DeviceName);
+
+        var palette = FractalColorizer.GetPalette();
+        bool ok = renderer.TryRender(
+            Width, Height, FractalType.Mandelbrot, MaxIter, 3.0 / Width, -1.5, -1.5,
+            JuliaReal, JuliaImag, FractalColorizer.HueMultiplier, palette,
+            out var pixels, out var error);
+
+        Assert.True(ok, error);
+        Assert.NotNull(pixels);
+    }
 }

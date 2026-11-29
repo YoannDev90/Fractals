@@ -215,6 +215,19 @@
                                 <StackPanel x:Name="IterationList" Spacing="5"/>
                             </Border>
                         </StackPanel>
+
+                        <!-- GPU -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="GPU • CLIQUER POUR CHANGER"
+                                      FontSize="9"
+                                      Foreground="#80FFFFFF"
+                                      FontWeight="Bold"
+                                      LetterSpacing="1"
+                                      Margin="4,0,0,4"/>
+                            <Border Background="#15FFFFFF" CornerRadius="10" Padding="12">
+                                <StackPanel x:Name="GpuDeviceList" Spacing="5"/>
+                            </Border>
+                        </StackPanel>
                         
                         <!-- Ligne de séparation -->
                         <Border Height="1" Background="#30FFFFFF" Margin="0,5"/>

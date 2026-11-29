@@ -35,6 +35,8 @@ namespace Fractals
         public bool ShowProgress { get; set; } = true;
         public string RenderingBackend { get; set; } = "auto";
         public double GpuMinScale { get; set; } = 0.0001;
+        public int GpuDeviceIndex { get; set; } = -1;
+        public string GpuDeviceName { get; set; } = "";
 
         // Colors
         public double ColorSaturation { get; set; } = 0.8;
@@ -57,25 +59,25 @@ namespace Fractals
         public string PanelBackground { get; set; } = "#E6000000";
         public string HighlightColor { get; set; } = "#64C8FF";
 
-        private static string ConfigPath => Path.Combine(
-            AppDomain.CurrentDomain.BaseDirectory,
-            "config.toml"
-        );
+        private static string GetConfigPath(string? path = null) =>
+            path ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.toml");
 
-        public static AppConfig Load()
+        public static AppConfig Load(string? path = null)
         {
             var config = new AppConfig();
+            string configPath = GetConfigPath(path);
             
             try
             {
-                if (!File.Exists(ConfigPath))
+                if (!File.Exists(configPath))
                 {
                     // Créer la config par défaut
-                    config.CreateDefaultConfig();
+                    if (path == null)
+                        config.CreateDefaultConfig();
                     return config;
                 }
 
-                var tomlContent = File.ReadAllText(ConfigPath);
+                var tomlContent = File.ReadAllText(configPath);
                 var model = Toml.ToModel(tomlContent);
 
                 // Charger General
@@ -143,6 +145,8 @@ namespace Fractals
                     config.ShowProgress = GetBool(rendering, "show_progress", true);
                     config.RenderingBackend = NormalizeBackend(GetString(rendering, "backend", "auto"));
                     config.GpuMinScale = GetDouble(rendering, "gpu_min_scale", 0.0001);
+                    config.GpuDeviceIndex = GetInt(rendering, "gpu_device", -1);
+                    config.GpuDeviceName = GetString(rendering, "gpu_device_name", "").Trim();
                 }
 
                 // Charger Colors

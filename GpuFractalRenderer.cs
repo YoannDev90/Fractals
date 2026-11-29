@@ -1,10 +1,26 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using ILGPU;
 using ILGPU.Runtime;
 
 namespace Fractals
 {
+    /// <summary>
+    /// Informations sur un device GPU exposé par ILGPU.
+    /// </summary>
+    public sealed record GpuDeviceInfo(int Index, string Name, string Backend, long MemorySize)
+    {
+        public string DisplayName => $"{Name} ({Backend}, {FormatMemory(MemorySize)})";
+
+        public static string FormatMemory(long bytes)
+        {
+            if (bytes <= 0) return "mémoire inconnue";
+            double gb = bytes / (1024.0 * 1024.0 * 1024.0);
+            return gb >= 1.0 ? $"{gb:F1} Go" : $"{bytes / (1024.0 * 1024.0):F0} Mo";
+        }
+    }
+
     /// <summary>
     /// Rendu GPU via ILGPU (CUDA/OpenCL) avec repli automatique sur le CPU.
     /// Le noyau calcule en float ; les zooms profonds restent sur le CPU FP64.
@@ -24,8 +40,12 @@ namespace Fractals
         private bool _disabled;
         private string? _initError;
         private int _consecutiveFailures;
+        private int _configuredDeviceIndex = -1;
+        private string _configuredDeviceName = "";
+        private IReadOnlyList<GpuDeviceInfo>? _deviceInfos;
 
         public string? DeviceName { get; private set; }
+        public string? DeviceBackend { get; private set; }
         public string? LastError { get; private set; }
 
         public bool IsAvailable
@@ -42,6 +62,75 @@ namespace Fractals
         public GpuFractalRenderer(bool forceCpuAccelerator = false)
         {
             _forceCpuAccelerator = forceCpuAccelerator;
+        }
+
+        /// <summary>
+        /// Sélectionne le device GPU : index dans <see cref="GetDevices"/>,
+        /// ou sous-chaîne du nom (prioritaire). Index -1 = auto.
+        /// </summary>
+        public void Configure(int deviceIndex, string? deviceName, bool forceReset = false)
+        {
+            lock (_lock)
+            {
+                int normalizedIndex = deviceIndex < 0 ? -1 : deviceIndex;
+                string normalizedName = (deviceName ?? "").Trim();
+
+                if (!forceReset &&
+                    _configuredDeviceIndex == normalizedIndex &&
+                    string.Equals(_configuredDeviceName, normalizedName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                _configuredDeviceIndex = normalizedIndex;
+                _configuredDeviceName = normalizedName;
+                ResetAccelerator();
+            }
+        }
+
+        /// <summary>
+        /// Liste les GPU CUDA/OpenCL, triés de façon stable (CUDA puis nom).
+        /// </summary>
+        public IReadOnlyList<GpuDeviceInfo> GetDevices()
+        {
+            lock (_lock)
+            {
+                if (_deviceInfos != null)
+                    return _deviceInfos;
+
+                try
+                {
+                    if (_context != null)
+                    {
+                        _deviceInfos = BuildDeviceInfos(_context);
+                    }
+                    else
+                    {
+                        using var context = Context.CreateDefault();
+                        _deviceInfos = BuildDeviceInfos(context);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    LastError = ex.Message;
+                    _deviceInfos = Array.Empty<GpuDeviceInfo>();
+                }
+
+                return _deviceInfos;
+            }
+        }
+
+        /// <summary>
+        /// Description lisible des GPU détectés, pour les logs.
+        /// </summary>
+        public string DescribeDevices()
+        {
+            var devices = GetDevices();
+            if (devices.Count == 0)
+                return "Aucun GPU OpenCL/CUDA détecté.";
+
+            return "GPU détectés : " + string.Join("; ",
+                devices.Select(d => $"[{d.Index}] {d.DisplayName}"));
         }
 
         public bool TryRender(
@@ -153,7 +242,18 @@ namespace Fractals
             try
             {
                 _context = Context.CreateDefault();
-                var device = SelectDevice(_context);
+
+                Device? device;
+                if (_forceCpuAccelerator ||
+                    Environment.GetEnvironmentVariable("FRACTALS_GPU_FORCE_CPU") == "1")
+                {
+                    device = _context.Devices.FirstOrDefault(d => d.AcceleratorType == AcceleratorType.CPU);
+                }
+                else
+                {
+                    device = SelectDevice(GetGpuDevices(_context));
+                }
+
                 if (device == null)
                 {
                     _disabled = true;
@@ -164,6 +264,7 @@ namespace Fractals
 
                 _accelerator = device.CreateAccelerator(_context);
                 DeviceName = _accelerator.Name;
+                DeviceBackend = BackendName(device.AcceleratorType);
                 _kernel = _accelerator.LoadAutoGroupedStreamKernel<
                     Index2D, ArrayView<uint>, ArrayView<uint>, int, float, float, float, float, float, int, int, float, int, float
                 >(FractalKernel);
@@ -180,19 +281,71 @@ namespace Fractals
             }
         }
 
-        private Device? SelectDevice(Context context)
+        private Device? SelectDevice(IReadOnlyList<Device> devices)
         {
-            if (_forceCpuAccelerator ||
-                Environment.GetEnvironmentVariable("FRACTALS_GPU_FORCE_CPU") == "1")
+            if (_configuredDeviceName.Length > 0)
             {
-                return context.Devices.FirstOrDefault(d => d.AcceleratorType == AcceleratorType.CPU);
+                var named = devices.FirstOrDefault(d =>
+                    d.Name.Contains(_configuredDeviceName, StringComparison.OrdinalIgnoreCase));
+                if (named != null)
+                    return named;
             }
 
-            return context.Devices
-                .Where(d => d.AcceleratorType is AcceleratorType.Cuda or AcceleratorType.OpenCL)
+            if (_configuredDeviceIndex >= 0 && _configuredDeviceIndex < devices.Count)
+                return devices[_configuredDeviceIndex];
+
+            return devices
                 .OrderBy(d => d.AcceleratorType == AcceleratorType.Cuda ? 0 : 1)
                 .ThenByDescending(d => d.MemorySize)
                 .FirstOrDefault();
+        }
+
+        private static List<Device> GetGpuDevices(Context context)
+        {
+            return context.Devices
+                .Where(d => d.AcceleratorType is AcceleratorType.Cuda or AcceleratorType.OpenCL)
+                .OrderBy(d => d.AcceleratorType == AcceleratorType.Cuda ? 0 : 1)
+                .ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        private static List<GpuDeviceInfo> BuildDeviceInfos(Context context)
+        {
+            return GetGpuDevices(context)
+                .Select((device, index) => new GpuDeviceInfo(
+                    index,
+                    device.Name,
+                    BackendName(device.AcceleratorType),
+                    device.MemorySize))
+                .ToList();
+        }
+
+        private static string BackendName(AcceleratorType type) => type switch
+        {
+            AcceleratorType.Cuda => "CUDA",
+            AcceleratorType.OpenCL => "OpenCL",
+            AcceleratorType.CPU => "CPU",
+            _ => type.ToString()
+        };
+
+        private void ResetAccelerator()
+        {
+            _outputBuffer?.Dispose();
+            _paletteBuffer?.Dispose();
+            _accelerator?.Dispose();
+            _context?.Dispose();
+
+            _outputBuffer = null;
+            _paletteBuffer = null;
+            _accelerator = null;
+            _context = null;
+            _kernel = null;
+            _disabled = false;
+            _initError = null;
+            _consecutiveFailures = 0;
+            DeviceName = null;
+            DeviceBackend = null;
+            LastError = null;
         }
 
         private static void FractalKernel(
@@ -303,15 +456,8 @@ namespace Fractals
         {
             lock (_lock)
             {
-                _outputBuffer?.Dispose();
-                _paletteBuffer?.Dispose();
-                _accelerator?.Dispose();
-                _context?.Dispose();
-                _outputBuffer = null;
-                _paletteBuffer = null;
-                _accelerator = null;
-                _context = null;
-                _kernel = null;
+                ResetAccelerator();
+                _deviceInfos = null;
             }
         }
     }

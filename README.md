@@ -254,7 +254,11 @@ Configuration dans `config.toml` :
 [rendering]
 backend = "auto"       # auto | cpu | gpu ("gpu" reste avec repli CPU)
 gpu_min_scale = 0.0001 # en dessous, CPU FP64 pour les zooms profonds
+gpu_device = -1        # -1 = auto, sinon index affiché dans le panneau/log
+gpu_device_name = ""   # sous-chaîne du nom, prioritaire sur gpu_device
 ```
+
+Le panneau **GPU** permet de choisir `Auto`, `CPU` ou un device précis ; la sélection est appliquée immédiatement. Pour la conserver au prochain lancement, reportez l'index ou le nom dans `config.toml`. Les index sont ceux du log `GPU détectés : [0] ... [1] ...` et du panneau.
 
 Le GPU calcule en **FP32**. En dessous de `gpu_min_scale` (taille d'un pixel en unités complexes), l'application utilise le CPU **FP64** pour éviter les artefacts de précision. La fractale de **Newton** reste sur le CPU.
 

@@ -82,6 +82,10 @@ max_iterations = 2000
 backend = "auto"
 # En dessous de cette échelle (taille d'un pixel en unités complexes), le CPU FP64 est utilisé
 gpu_min_scale = 0.0001
+# -1 = auto (CUDA puis GPU avec le plus de mémoire), sinon index affiché dans le panneau/log
+gpu_device = -1
+# Sous-chaîne du nom du GPU, prioritaire sur gpu_device (ex: "gfx1030")
+gpu_device_name = ""
 # Les lignes sont calculées par bandes ; la hauteur de bande vaut 4× cette valeur (bornée entre 8 et 128)
 refresh_every_n_lines = 5
 # Afficher la progression pendant la génération
