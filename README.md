@@ -257,6 +257,10 @@ gpu_min_scale = 0.0001 # en dessous, CPU FP64 pour les zooms profonds
 
 Le GPU calcule en **FP32**. En dessous de `gpu_min_scale` (taille d'un pixel en unités complexes), l'application utilise le CPU **FP64** pour éviter les artefacts de précision. La fractale de **Newton** reste sur le CPU.
 
+> Les binaires de release n'incluent pas `config.toml` : l'application utilise les valeurs par défaut. Pour personnaliser, placez un `config.toml` à côté de l'exécutable (modèle dans le dépôt).
+
+> Le premier rendu GPU inclut la compilation du kernel par le pilote ; les rendus suivants réutilisent le kernel compilé.
+
 Diagnostic : `FRACTALS_GPU_FORCE_CPU=1` force l'accélérateur CPU d'ILGPU (utile pour tester le kernel sans GPU).
 
 ### Publication pour distribution
