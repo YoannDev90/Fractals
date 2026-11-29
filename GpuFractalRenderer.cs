@@ -108,7 +108,7 @@ namespace Fractals
                         (float)juliaImag,
                         maxIter,
                         (int)fractalType,
-                        (float)hueMultiplier,
+                        (float)(360.0 * hueMultiplier / maxIter),
                         palette.Length,
                         (float)FractalColorizer.PaletteScale);
 
@@ -191,6 +191,7 @@ namespace Fractals
             return context.Devices
                 .Where(d => d.AcceleratorType is AcceleratorType.Cuda or AcceleratorType.OpenCL)
                 .OrderBy(d => d.AcceleratorType == AcceleratorType.Cuda ? 0 : 1)
+                .ThenByDescending(d => d.MemorySize)
                 .FirstOrDefault();
         }
 
@@ -206,7 +207,7 @@ namespace Fractals
             float juliaImag,
             int maxIter,
             int fractalType,
-            float hueMultiplier,
+            float hueScale,
             int paletteSize,
             float paletteScale)
         {
@@ -278,12 +279,12 @@ namespace Fractals
             }
             else
             {
-                float zn = MathF.Sqrt(zx * zx + zy * zy);
-                float smooth = iter + 1.0f - MathF.Log(MathF.Log(zn)) / 0.6931471805599453f;
+                float r2 = zx * zx + zy * zy;
+                float smooth = iter + 1.0f - MathF.Log(0.5f * MathF.Log(r2)) * 1.4426950408889634f;
                 if (!(smooth >= 0.0f) || smooth > 1e30f)
                     smooth = iter;
 
-                float hue = 360.0f * (smooth / maxIter * hueMultiplier) % 360.0f;
+                float hue = (smooth * hueScale) % 360.0f;
                 if (hue < 0.0f)
                     hue += 360.0f;
 
