@@ -240,11 +240,12 @@ dotnet test
 Le rendu peut être accéléré par le GPU via **ILGPU** (CUDA ou OpenCL). Si aucun GPU ou runtime compatible n'est disponible, l'application repasse automatiquement sur le CPU SIMD.
 
 - **Windows** : le pilote graphique fournit généralement OpenCL/CUDA.
-- **Linux AMD** : installez un runtime OpenCL (ROCm OpenCL ou Mesa Rusticl) **et** le lien de développement `libOpenCL.so` :
-  ```bash
-  sudo apt install ocl-icd-opencl-dev
-  ```
-  Sans ce lien, ILGPU ne détecte pas OpenCL et le CPU est utilisé.
+- **Linux AMD** : installez un runtime OpenCL (ROCm OpenCL ou Mesa Rusticl) **et** le loader ICD avec le lien `libOpenCL.so`.
+  - Debian/Ubuntu : `sudo apt install ocl-icd-opencl-dev`
+  - Arch Linux : `sudo pacman -S ocl-icd rocm-opencl-runtime clinfo`, puis `sudo usermod -aG render "$USER"` et reconnectez-vous. Si ROCm ne supporte pas votre GPU, utilisez Mesa Rusticl avec `RUSTICL_ENABLE=radeonsi`.
+  - Fedora : `sudo dnf install ocl-icd-devel`
+  
+  Vérifiez avec `clinfo -l` : le GPU AMD doit apparaître. Sans le lien `libOpenCL.so`, ILGPU ne détecte pas OpenCL et le CPU est utilisé.
 - **macOS** : OpenCL est déprécié ; le repli CPU est attendu.
 
 Configuration dans `config.toml` :
