@@ -1,0 +1,59 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- GPU device selector in the panel (`Auto`, `CPU`, or a specific CUDA/OpenCL device).
+- Stable GPU device enumeration with index, backend, name, and memory information.
+- `gpu_device` and `gpu_device_name` configuration keys.
+- **Save settings** button that persists the current fractal, position, quality, iterations, and GPU backend/device to `config.toml`.
+- `default_type` configuration key for the startup fractal.
+- English README, contribution guide, changelog, security policy, and issue/PR templates.
+- Repository screenshot in `docs/`.
+
+### Changed
+
+- Reorganized the repository into `src/Fractals` and `tests/Fractals.Tests`.
+- Updated solution, CI, release workflow, and Avalonia resource paths for the new layout.
+- Config saves now patch the TOML file in place, preserving comments and unknown keys.
+
+## [Fractals-v6] - 2026-11-29
+
+### Changed
+
+- GPU auto-selection now prefers CUDA, then the OpenCL device with the largest memory (dGPU over iGPU).
+- GPU smooth coloring precomputes the hue step and avoids `sqrt` in the hot path.
+- Release binaries remain untrimmed so ILGPU can compile kernels at runtime.
+
+## [Fractals-v5] - 2026-11-29
+
+### Added
+
+- ILGPU GPU backend with CUDA/OpenCL kernels for Mandelbrot, Julia, Burning Ship, and Tricorn.
+- Automatic CPU fallback, deep-zoom FP64 fallback, and `FRACTALS_GPU_FORCE_CPU` test switch.
+- GPU configuration (`backend`, `gpu_min_scale`) and OpenCL setup documentation.
+
+### Changed
+
+- Release workflow publishes self-contained single-file binaries for Windows, Linux, and macOS.
+- Trimming disabled because ILGPU compiles kernels at runtime.
+
+## [Fractals-v4] - 2026-11-29
+
+### Added
+
+- .NET 11 and Avalonia 11.3.23 migration.
+- Cross-platform CI (Ubuntu/Windows) and release workflow for four RIDs.
+- xUnit test project and rendering/configuration regression tests.
+
+## Earlier releases
+
+See the [GitHub releases](https://github.com/YoannDev90/Fractals/releases) for `Fractals-v1` through `Fractals-v3`.
+
+[Unreleased]: https://github.com/YoannDev90/Fractals/compare/Fractals-v6...HEAD
+[Fractals-v6]: https://github.com/YoannDev90/Fractals/releases/tag/Fractals-v6
+[Fractals-v5]: https://github.com/YoannDev90/Fractals/releases/tag/Fractals-v5
+[Fractals-v4]: https://github.com/YoannDev90/Fractals/releases/tag/Fractals-v4
