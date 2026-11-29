@@ -241,6 +241,20 @@
                             <Border Background="#15FFFFFF" CornerRadius="10" Padding="12">
                                 <StackPanel x:Name="GpuDeviceList" Spacing="5"/>
                             </Border>
+                            <Border x:Name="CopyLogsButton"
+                                    Background="#25FFFFFF"
+                                    CornerRadius="8"
+                                    Padding="10,8">
+                                <TextBlock Text="{loc:Translate CopyLogs}"
+                                           FontSize="12"
+                                           Foreground="#E0FFFFFF"
+                                           HorizontalAlignment="Center"/>
+                            </Border>
+                            <TextBlock x:Name="CopyLogsStatus"
+                                       Text="{loc:Translate CopyLogsHint}"
+                                       FontSize="10"
+                                       Foreground="#80FFFFFF"
+                                       TextWrapping="Wrap"/>
                         </StackPanel>
 
                         <!-- Persistence -->

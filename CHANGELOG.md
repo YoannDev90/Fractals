@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Added
+
+- **Copy logs** button in the GPU section, with localized confirmation and failure feedback.
+- GPU detection errors are now written to the log to simplify driver troubleshooting.
+
 ## [Fractals-v7] - 2026-11-29
 
 ### Added

@@ -305,6 +305,29 @@ namespace Fractals
         }
 
         /// <summary>
+        /// Shows the result of copying the log to the clipboard.
+        /// </summary>
+        public void ShowLogsCopied(bool success)
+        {
+            var status = Find<TextBlock>("CopyLogsStatus");
+            if (status == null) return;
+
+            status.Text = success
+                ? Localization.Get("LogsCopied")
+                : Localization.Get("LogsCopyFailed");
+            status.Foreground = success ? CompletedBrush : PausedBrush;
+        }
+
+        public void ResetCopyLogsStatus()
+        {
+            var status = Find<TextBlock>("CopyLogsStatus");
+            if (status == null) return;
+
+            status.Text = Localization.Get("CopyLogsHint");
+            status.Foreground = UnselectedBrush;
+        }
+
+        /// <summary>
         /// Rebuilds the language selector.
         /// </summary>
         public void UpdateLanguageDisplay(string requestedLanguage)

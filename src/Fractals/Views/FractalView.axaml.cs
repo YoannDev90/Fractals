@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.Media.Imaging;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using System;
 using System.Collections.Generic;
@@ -97,6 +98,17 @@ namespace Fractals
             else
             {
                 _logger.Log(Localization.Get("LogSaveButtonMissing"), "WARNING");
+            }
+
+            var copyLogsButton = this.FindControl<Border>("CopyLogsButton");
+            if (copyLogsButton != null)
+            {
+                copyLogsButton.Cursor = new Cursor(StandardCursorType.Hand);
+                copyLogsButton.PointerPressed += OnCopyLogsPressed;
+            }
+            else
+            {
+                _logger.Log(Localization.Get("LogCopyLogsButtonMissing"), "WARNING");
             }
 
             _history = new FractalHistory(_config.GetHistoryDirectory(), maxStates: _config.MaxHistoryStates);
@@ -208,6 +220,13 @@ namespace Fractals
                 _logger.Log(GpuFractalRenderer.Shared.DescribeDevices());
                 _gpuDevicesLogged = true;
             }
+
+            if (_gpuDevices.Count == 0 && !string.IsNullOrWhiteSpace(GpuFractalRenderer.Shared.LastError))
+            {
+                _logger.Log(
+                    Localization.Format("LogGpuEnumError", GpuFractalRenderer.Shared.LastError),
+                    "WARNING");
+            }
         }
 
         private void OnGpuDeviceSelected(int selection)
@@ -265,6 +284,31 @@ namespace Fractals
                 saved ? "INFO" : "ERROR");
         }
 
+        private async void OnCopyLogsPressed(object? sender, PointerPressedEventArgs e)
+        {
+            string logs = _logger.GetRecentLogs();
+            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+
+            if (clipboard == null || string.IsNullOrWhiteSpace(logs))
+            {
+                _panelManager.ShowLogsCopied(false);
+                _logger.Log(Localization.Get("LogsCopyFailed"), "WARNING");
+                return;
+            }
+
+            try
+            {
+                await clipboard.SetTextAsync(logs);
+                _panelManager.ShowLogsCopied(true);
+                _logger.Log(Localization.Get("LogLogsCopied"));
+            }
+            catch (Exception ex)
+            {
+                _panelManager.ShowLogsCopied(false);
+                _logger.LogError(Localization.Get("LogsCopyFailed"), ex);
+            }
+        }
+
         private void OnLanguageSelected(string code)
         {
             _config.UiLanguage = Localization.NormalizeLanguage(code);
@@ -275,6 +319,7 @@ namespace Fractals
         {
             _config.UiLanguage = Localization.Instance.RequestedLanguage;
             _panelManager.ResetSaveSettingsStatus();
+            _panelManager.ResetCopyLogsStatus();
             UpdateAllDisplays();
         }
 

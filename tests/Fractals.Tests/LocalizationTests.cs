@@ -33,6 +33,25 @@ namespace Fractals.Tests
             Assert.Equal(expected, Localization.NormalizeLanguage(input));
         }
 
+        [Theory]
+        [InlineData("fr", "Copier les logs")]
+        [InlineData("en", "Copy logs")]
+        public void CopyLogs_IsLocalized(string code, string expected)
+        {
+            var localization = Localization.Instance;
+            string previous = localization.RequestedLanguage;
+
+            try
+            {
+                localization.SetLanguage(code);
+                Assert.Equal(expected, localization["CopyLogs"]);
+            }
+            finally
+            {
+                localization.SetLanguage(previous);
+            }
+        }
+
         [Fact]
         public void TranslatePresetName_MapsFrenchAndEnglishLabels()
         {

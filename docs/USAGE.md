@@ -19,6 +19,7 @@ The UI supports English and French; this guide is in English.
 - Press `C` to pause a long render and `X` to cancel it.
 - Press `S` to export the current image as PNG.
 - Click **Save settings** in the panel to persist the current fractal, position, quality, iterations, and GPU backend/device to `config.toml`.
+- If the GPU section reports no device, click **Copy logs** and attach the copied log to a bug report.
 
 ## Keyboard shortcuts
 

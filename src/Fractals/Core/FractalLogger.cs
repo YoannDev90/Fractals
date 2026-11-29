@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 
@@ -12,25 +13,27 @@ namespace Fractals
         private readonly StreamWriter? _logWriter;
         private readonly bool _enabled;
         private readonly int _minLevel;
+        private readonly List<string> _recentLines = new();
+        private const int MaxBufferedLines = 2000;
 
-        public FractalLogger(bool enabled = true, string level = "INFO", int retentionDays = 30)
+        public FractalLogger(bool enabled = true, string level = "INFO", int retentionDays = 30, string? logDirectory = null)
         {
             _enabled = enabled;
             _minLevel = ParseLevel(level);
             if (!_enabled) return;
 
-            var logDirectory = Path.Combine(
+            string directory = logDirectory ?? Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Fractals");
 
-            var logFilePath = Path.Combine(logDirectory, $"fractals_{DateTime.Now:yyyyMMdd}.log");
+            var logFilePath = Path.Combine(directory, $"fractals_{DateTime.Now:yyyyMMdd}.log");
 
             try
             {
-                if (!Directory.Exists(logDirectory))
-                    Directory.CreateDirectory(logDirectory);
+                if (!Directory.Exists(directory))
+                    Directory.CreateDirectory(directory);
 
-                PurgeOldLogs(logDirectory, retentionDays);
+                PurgeOldLogs(directory, retentionDays);
 
                 _logWriter = new StreamWriter(logFilePath, append: true)
                 {
@@ -55,6 +58,13 @@ namespace Fractals
             Debug.WriteLine(logMessage);
             Console.WriteLine(logMessage);
 
+            lock (_recentLines)
+            {
+                _recentLines.Add(logMessage);
+                if (_recentLines.Count > MaxBufferedLines)
+                    _recentLines.RemoveAt(0);
+            }
+
             try
             {
                 _logWriter?.WriteLine(logMessage);
@@ -72,6 +82,17 @@ namespace Fractals
             if (ex != null)
             {
                 Log($"StackTrace: {ex.StackTrace}", "ERROR");
+            }
+        }
+
+        /// <summary>
+        /// Returns the current session's buffered log lines for clipboard export.
+        /// </summary>
+        public string GetRecentLogs()
+        {
+            lock (_recentLines)
+            {
+                return string.Join(Environment.NewLine, _recentLines);
             }
         }
 
