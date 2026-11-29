@@ -10,12 +10,20 @@ namespace Fractals
     {
         private const int PaletteSize = 3600;
         private const double Ln2 = 0.6931471805599453;
-        private const double PaletteScale = PaletteSize / 360.0;
+        public const int PaletteLength = PaletteSize;
+        public const double PaletteScale = PaletteSize / 360.0;
 
         private static double _saturation = 0.8;
         private static double _value = 1.0;
         private static double _hueMultiplier = 3.0;
         private static uint[] _palette = BuildPalette(0.8, 1.0);
+
+        public static double HueMultiplier => _hueMultiplier;
+
+        /// <summary>
+        /// Copie de la palette courante, utilisée par le rendu GPU.
+        /// </summary>
+        public static uint[] GetPalette() => (uint[])_palette.Clone();
 
         /// <summary>
         /// Configure la palette de couleurs (saturation, valeur, cycles de teinte).
