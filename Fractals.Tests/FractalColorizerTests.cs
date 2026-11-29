@@ -55,4 +55,14 @@ public class FractalColorizerTests
     {
         Assert.Equal(0xFF000000u, FractalColorizer.GetNewtonArgb(100, 100, 0, 0));
     }
+
+    [Fact]
+    public void PaletteSnapshot_HasExpectedLength()
+    {
+        var palette = FractalColorizer.GetPalette();
+
+        Assert.Equal(FractalColorizer.PaletteLength, palette.Length);
+        Assert.True(FractalColorizer.HueMultiplier > 0);
+        Assert.NotEqual(0u, palette[0]);
+    }
 }

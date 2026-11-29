@@ -21,4 +21,13 @@ public class AppConfigTests
         Assert.False(string.IsNullOrWhiteSpace(config.FontFamily));
         Assert.True(config.FontSize > 0);
     }
+
+    [Fact]
+    public void Config_LoadsGpuRenderingSettings()
+    {
+        var config = AppConfig.Instance;
+
+        Assert.Contains(config.RenderingBackend, new[] { "auto", "cpu", "gpu" });
+        Assert.True(config.GpuMinScale > 0);
+    }
 }
