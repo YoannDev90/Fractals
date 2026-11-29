@@ -55,11 +55,12 @@ dotnet test tests/Fractals.Tests/Fractals.Tests.csproj -c Release
 - CPU SIMD path plus an ILGPU CUDA/OpenCL backend with automatic fallback.
 - GPU device selector (`Auto`, `CPU`, or a specific device) in the panel.
 - Five quality presets and five iteration levels, with smooth coloring.
+- Runtime English/French UI with system-language detection and a language selector.
 - PNG export and a **Save settings** button that persists the current view and rendering choices to `config.toml`.
 
 ## Configuration
 
-`config.toml` controls the startup fractal, initial center/scale, quality, iterations, rendering backend, and GPU device. The GPU panel applies changes immediately; **Save settings** writes them back for the next launch.
+`config.toml` controls the startup fractal, initial center/scale, quality, iterations, rendering backend, GPU device, and UI language. The GPU panel applies changes immediately; **Save settings** writes them back for the next launch. Set `ui_language` to `auto`, `fr`, or `en`.
 
 GPU rendering uses FP32. Deep zooms and the Newton fractal stay on the FP64 CPU path.
 
