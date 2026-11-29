@@ -72,7 +72,7 @@ namespace Fractals
             _config = AppConfig.Instance;
             FractalColorizer.Configure(_config.ColorSaturation, _config.ColorValue, _config.HueMultiplier);
 
-            _logger = new FractalLogger();
+            _logger = new FractalLogger(_config.LoggingEnabled, _config.LogLevel, _config.LogRetentionDays);
             _logger.Log("Application démarrée");
 
             _history = new FractalHistory(_config.GetHistoryDirectory(), maxStates: _config.MaxHistoryStates);
@@ -84,6 +84,10 @@ namespace Fractals
             _presetManager.SetQualityIndex(_config.DefaultQuality);
             _presetManager.SetIterationIndex(_config.DefaultIterations);
             _panelManager = new FractalPanelManager(this);
+            ApplyUiConfig();
+
+            if (!_config.ShowPanelOnStartup)
+                _panelManager.TogglePanelVisibility();
 
             _fractalCenterX = _config.InitialCenterX;
             _fractalCenterY = _config.InitialCenterY;
@@ -134,6 +138,26 @@ namespace Fractals
         private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
         {
             // Gestion future des clics
+        }
+
+        private void ApplyUiConfig()
+        {
+            FontFamily = new FontFamily(_config.FontFamily);
+            FontSize = _config.FontSize;
+
+            if (this.FindControl<Border>("InfoPanel") is { } panel &&
+                Color.TryParse(_config.PanelBackground, out var panelColor))
+            {
+                panel.Background = new SolidColorBrush(panelColor);
+            }
+
+            if (Color.TryParse(_config.HighlightColor, out var highlight))
+            {
+                _panelManager.ConfigureHighlight(highlight);
+
+                if (this.FindControl<TextBlock>("FractalTypeText") is { } title)
+                    title.Foreground = new SolidColorBrush(highlight);
+            }
         }
 
         private void UpdateAllDisplays()
@@ -211,7 +235,7 @@ namespace Fractals
             UpdateAllDisplays();
 
             bool reportProgress = showProgress && _config.ShowProgress;
-            int bandHeight = Math.Clamp(height / 32, 8, 128);
+            int bandHeight = Math.Clamp(_config.RefreshEveryNLines * 4, 8, 128);
             var bandBuffer = new uint[bandHeight * width];
             var stopwatch = Stopwatch.StartNew();
 

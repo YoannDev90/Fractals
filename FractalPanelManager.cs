@@ -9,7 +9,7 @@ namespace Fractals
     /// </summary>
     public class FractalPanelManager
     {
-        private static readonly SolidColorBrush SelectedBrush = new(Color.FromRgb(100, 200, 255));
+        private SolidColorBrush _selectedBrush = new(Color.FromRgb(100, 200, 255));
         private static readonly SolidColorBrush UnselectedBrush = new(Color.FromRgb(180, 180, 180));
         private static readonly SolidColorBrush PausedBrush = new(Color.FromRgb(255, 170, 0));
         private static readonly SolidColorBrush CompletedBrush = new(Color.FromRgb(136, 255, 136));
@@ -20,6 +20,14 @@ namespace Fractals
         public FractalPanelManager(UserControl view)
         {
             _view = view;
+        }
+
+        /// <summary>
+        /// Applique la couleur de surbrillance configurée.
+        /// </summary>
+        public void ConfigureHighlight(Color color)
+        {
+            _selectedBrush = new SolidColorBrush(color);
         }
 
         /// <summary>
@@ -86,7 +94,7 @@ namespace Fractals
                 {
                     Text = label,
                     FontSize = 15,
-                    Foreground = isSelected ? SelectedBrush : UnselectedBrush,
+                    Foreground = isSelected ? _selectedBrush : UnselectedBrush,
                     FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal
                 };
 
@@ -154,7 +162,7 @@ namespace Fractals
                 {
                     Text = string.Format("Q{0}. {1} ({2}x{3})", i + 1, preset.Name, preset.Width, preset.Height),
                     FontSize = 15,
-                    Foreground = isSelected ? SelectedBrush : UnselectedBrush,
+                    Foreground = isSelected ? _selectedBrush : UnselectedBrush,
                     FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal
                 };
 
@@ -181,7 +189,7 @@ namespace Fractals
                 {
                     Text = $"I{i + 1}. {preset.Name} ({preset.MaxIterations})",
                     FontSize = 15,
-                    Foreground = isSelected ? SelectedBrush : UnselectedBrush,
+                    Foreground = isSelected ? _selectedBrush : UnselectedBrush,
                     FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal
                 };
 
@@ -205,7 +213,7 @@ namespace Fractals
                 if (statusText != null)
                 {
                     statusText.Text = isPaused ? "En pause" : "En cours";
-                    statusText.Foreground = isPaused ? PausedBrush : SelectedBrush;
+                    statusText.Foreground = isPaused ? PausedBrush : _selectedBrush;
                 }
 
                 // Vitesse

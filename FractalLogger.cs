@@ -10,25 +10,29 @@ namespace Fractals
     public class FractalLogger : IDisposable
     {
         private readonly StreamWriter? _logWriter;
-        private readonly string _logFilePath;
+        private readonly bool _enabled;
+        private readonly int _minLevel;
 
-        public FractalLogger()
+        public FractalLogger(bool enabled = true, string level = "INFO", int retentionDays = 30)
         {
-            _logFilePath = Path.Combine(
+            _enabled = enabled;
+            _minLevel = ParseLevel(level);
+            if (!_enabled) return;
+
+            var logDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Fractals",
-                $"fractals_{DateTime.Now:yyyyMMdd}.log"
-            );
+                "Fractals");
+
+            var logFilePath = Path.Combine(logDirectory, $"fractals_{DateTime.Now:yyyyMMdd}.log");
 
             try
             {
-                var logDir = Path.GetDirectoryName(_logFilePath);
-                if (logDir != null && !Directory.Exists(logDir))
-                {
-                    Directory.CreateDirectory(logDir);
-                }
+                if (!Directory.Exists(logDirectory))
+                    Directory.CreateDirectory(logDirectory);
 
-                _logWriter = new StreamWriter(_logFilePath, append: true)
+                PurgeOldLogs(logDirectory, retentionDays);
+
+                _logWriter = new StreamWriter(logFilePath, append: true)
                 {
                     AutoFlush = true
                 };
@@ -43,6 +47,8 @@ namespace Fractals
 
         public void Log(string message, string level = "INFO")
         {
+            if (!_enabled || ParseLevel(level) < _minLevel) return;
+
             var timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
             var logMessage = $"[{timestamp}] [{level}] {message}";
 
@@ -69,10 +75,34 @@ namespace Fractals
             }
         }
 
+        private static int ParseLevel(string level) => level?.ToUpperInvariant() switch
+        {
+            "DEBUG" => 0,
+            "WARNING" or "WARN" => 2,
+            "ERROR" => 3,
+            _ => 1
+        };
+
+        private static void PurgeOldLogs(string directory, int retentionDays)
+        {
+            if (retentionDays <= 0) return;
+
+            var cutoff = DateTime.Now.AddDays(-retentionDays);
+            foreach (var file in Directory.EnumerateFiles(directory, "fractals_*.log"))
+            {
+                try
+                {
+                    if (File.GetLastWriteTime(file) < cutoff)
+                        File.Delete(file);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+
         public void Dispose()
         {
             _logWriter?.Dispose();
         }
     }
 }
-

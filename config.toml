@@ -78,9 +78,9 @@ name = "Très détaillé"
 max_iterations = 2000
 
 [rendering]
-# Rafraîchir l'affichage tous les N lignes pendant la génération
+# Les lignes sont calculées par bandes ; la hauteur de bande vaut 4× cette valeur (bornée entre 8 et 128)
 refresh_every_n_lines = 5
-# Utiliser la génération progressive (affiche ligne par ligne)
+# Afficher la progression pendant la génération
 show_progress = true
 
 [colors]
