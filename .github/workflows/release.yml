@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'Fractals-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  publish:
+    name: Publish release artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Test
+        run: dotnet test Fractals.Tests/Fractals.Tests.csproj -c Release
+
+      - name: Publish binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for rid in win-x64 linux-x64 osx-x64 osx-arm64; do
+            dotnet publish Fractals.csproj -c Release -r "$rid" \
+              --self-contained true \
+              -p:PublishSingleFile=true \
+              -p:IncludeNativeLibrariesForSelfExtract=true \
+              -p:PublishTrimmed=true \
+              -p:EnableCompressionInSingleFile=true \
+              -p:DebuggerSupport=false \
+              -p:DebugType=None \
+              -o "out/$rid"
+          done
+
+          cp out/win-x64/Fractals.exe dist/Fractals-windows-x64.exe
+          cp out/linux-x64/Fractals dist/Fractals-linux-x64
+          chmod +x dist/Fractals-linux-x64
+          (cd out/osx-x64 && zip -q -r ../../dist/Fractals-osx-x64.zip .)
+          (cd out/osx-arm64 && zip -q -r ../../dist/Fractals-osx-arm64.zip .)
+          ls -lh dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-artifacts
+          path: dist/*
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
