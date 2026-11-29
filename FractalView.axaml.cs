@@ -246,6 +246,72 @@ namespace Fractals
 
             UpdateAllDisplays();
 
+            if (ShouldUseGpu(fractalType, scale))
+            {
+                var gpuStopwatch = Stopwatch.StartNew();
+                uint[]? gpuPixels = null;
+                string? gpuError = null;
+                bool gpuRendered = false;
+
+                try
+                {
+                    gpuRendered = await Task.Run(
+                        () => GpuFractalRenderer.Shared.TryRender(
+                            width, height, fractalType, maxIter, scale, offsetX, offsetY,
+                            juliaReal, juliaImag, FractalColorizer.HueMultiplier,
+                            FractalColorizer.GetPalette(), out gpuPixels, out gpuError),
+                        token);
+                }
+                catch (OperationCanceledException)
+                {
+                    if (ReferenceEquals(_generationCts, cts))
+                    {
+                        _isGenerating = false;
+                        _isPaused = false;
+                        UpdateGenerationDisplay();
+                    }
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    gpuError = ex.Message;
+                }
+
+                if (token.IsCancellationRequested)
+                {
+                    _isGenerating = false;
+                    _isPaused = false;
+                    UpdateGenerationDisplay();
+                    return;
+                }
+
+                if (gpuRendered && gpuPixels != null)
+                {
+                    CopyFullBufferToBitmap(bitmap, gpuPixels, width, height);
+
+                    _currentLine = height;
+                    _lastGenerationTime = gpuStopwatch.Elapsed;
+                    _generationSpeed = _lastGenerationTime.TotalSeconds > 0
+                        ? height / _lastGenerationTime.TotalSeconds
+                        : 0;
+                    _isGenerating = false;
+                    _isPaused = false;
+                    UpdateGenerationDisplay();
+
+                    await SaveStateToHistoryAsync();
+
+                    _logger.Log($"Génération GPU ({GpuFractalRenderer.Shared.DeviceName}) - " +
+                                $"Durée: {_lastGenerationTime.TotalSeconds:F2}s, " +
+                                $"Vitesse: {_generationSpeed:F1} lignes/s");
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(gpuError))
+                {
+                    _logger.Log($"Rendu GPU indisponible, repli CPU : {gpuError}", "WARNING");
+                }
+            }
+
             bool reportProgress = showProgress && _config.ShowProgress;
             int bandHeight = Math.Clamp(_config.RefreshEveryNLines * 4, 8, 128);
             var bandBuffer = new uint[bandHeight * width];
@@ -314,6 +380,15 @@ namespace Fractals
 
             _logger.Log($"Génération terminée - Durée: {_lastGenerationTime.TotalSeconds:F2}s, " +
                         $"Vitesse: {height / _lastGenerationTime.TotalSeconds:F1} lignes/s");
+        }
+
+        private bool ShouldUseGpu(FractalType fractalType, double scale)
+        {
+            if (_config.RenderingBackend == "cpu")
+                return false;
+            if (fractalType == FractalType.Newton)
+                return false;
+            return scale >= _config.GpuMinScale;
         }
 
         private static void ComputeBand(uint[] bandBuffer, double[] xCoords, int width, int yStart, int yEnd,
@@ -481,6 +556,38 @@ namespace Fractals
                             destination + (long)py * stride,
                             rowBytes,
                             rowBytes);
+                    }
+                }
+            }
+        }
+
+        private static void CopyFullBufferToBitmap(WriteableBitmap bitmap, uint[] buffer, int width, int height)
+        {
+            using var framebuffer = bitmap.Lock();
+
+            unsafe
+            {
+                byte* destination = (byte*)framebuffer.Address;
+                int stride = framebuffer.RowBytes;
+                int rowBytes = width * sizeof(uint);
+                long totalBytes = (long)rowBytes * height;
+
+                fixed (uint* source = buffer)
+                {
+                    if (stride == rowBytes)
+                    {
+                        Buffer.MemoryCopy(source, destination, totalBytes, totalBytes);
+                    }
+                    else
+                    {
+                        for (int py = 0; py < height; py++)
+                        {
+                            Buffer.MemoryCopy(
+                                source + (long)py * width,
+                                destination + (long)py * stride,
+                                rowBytes,
+                                rowBytes);
+                        }
                     }
                 }
             }
