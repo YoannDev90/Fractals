@@ -3,7 +3,7 @@
 ## Technologies
 
 - **.NET 11.0**: runtime.
-- **Avalonia UI 11.3.23**: cross-platform desktop UI.
+- **Avalonia UI 12.2.0**: cross-platform desktop UI.
 - **C#** with unsafe code and SIMD intrinsics for performance-critical paths.
 - **Skia** (through Avalonia) for graphics and bitmap rendering.
 - **Tomlyn** for TOML configuration.

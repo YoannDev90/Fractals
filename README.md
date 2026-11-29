@@ -3,7 +3,7 @@
 A cross-platform interactive explorer for Mandelbrot, Julia, Burning Ship, Tricorn, and Newton fractals, built with Avalonia UI and .NET 11.
 
 ![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?style=flat-square&logo=dotnet)
-![Avalonia](https://img.shields.io/badge/Avalonia-11.3.23-8B44AC?style=flat-square)
+![Avalonia](https://img.shields.io/badge/Avalonia-12.2.0-8B44AC?style=flat-square)
 ![CI](https://github.com/YoannDev90/Fractals/actions/workflows/ci.yml/badge.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey?style=flat-square)
 ![License](https://img.shields.io/github/license/YoannDev90/Fractals?style=flat-square)

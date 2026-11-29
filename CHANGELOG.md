@@ -23,6 +23,10 @@ All notable changes to this project are documented here. The format is based on 
 - Updated solution, CI, release workflow, and Avalonia resource paths for the new layout.
 - Config saves now patch the TOML file in place, preserving comments and unknown keys.
 - Source comments are now in English.
+- Updated Avalonia to 12.2.0, Tomlyn to 2.11.1, and the xUnit/coverage tooling.
+- Removed the `Avalonia.Diagnostics` reference; that package is not published for Avalonia 12.
+- Updated PNG export to the Avalonia 12 `PngBitmapEncoderOptions` overload.
+- Migrated TOML loading to the Tomlyn 2 `TomlSerializer` API.
 
 ## [Fractals-v6] - 2026-11-29
 
