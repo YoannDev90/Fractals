@@ -206,6 +206,8 @@ Fractals/
 - **Génération asynchrone** : L'UI reste responsive pendant les calculs
 - **Rafraîchissement progressif** : Affichage tous les 5 lignes pour feedback visuel
 - **Calcul optimisé** : Algorithme d'échappement optimisé pour chaque type de fractale
+- **Rendu GPU** : noyau ILGPU (CUDA/OpenCL) avec repli CPU automatique
+- **SIMD** : vectorisation `Vector<double>` pour Mandelbrot, Julia, Burning Ship et Tricorn
 - **Smooth coloring** : Interpolation logarithmique pour des couleurs fluides
 
 ## 🛠️ Compilation
@@ -233,6 +235,30 @@ dotnet run
 dotnet test
 ```
 
+### Rendu GPU (optionnel)
+
+Le rendu peut être accéléré par le GPU via **ILGPU** (CUDA ou OpenCL). Si aucun GPU ou runtime compatible n'est disponible, l'application repasse automatiquement sur le CPU SIMD.
+
+- **Windows** : le pilote graphique fournit généralement OpenCL/CUDA.
+- **Linux AMD** : installez un runtime OpenCL (ROCm OpenCL ou Mesa Rusticl) **et** le lien de développement `libOpenCL.so` :
+  ```bash
+  sudo apt install ocl-icd-opencl-dev
+  ```
+  Sans ce lien, ILGPU ne détecte pas OpenCL et le CPU est utilisé.
+- **macOS** : OpenCL est déprécié ; le repli CPU est attendu.
+
+Configuration dans `config.toml` :
+
+```toml
+[rendering]
+backend = "auto"       # auto | cpu | gpu ("gpu" reste avec repli CPU)
+gpu_min_scale = 0.0001 # en dessous, CPU FP64 pour les zooms profonds
+```
+
+Le GPU calcule en **FP32**. En dessous de `gpu_min_scale` (taille d'un pixel en unités complexes), l'application utilise le CPU **FP64** pour éviter les artefacts de précision. La fractale de **Newton** reste sur le CPU.
+
+Diagnostic : `FRACTALS_GPU_FORCE_CPU=1` force l'accélérateur CPU d'ILGPU (utile pour tester le kernel sans GPU).
+
 ### Publication pour distribution
 
 **Windows (x64)** :
@@ -242,7 +268,7 @@ dotnet publish -c Release \
   --self-contained true \
   /p:PublishSingleFile=true \
   /p:IncludeNativeLibrariesForSelfExtract=true \
-  /p:PublishTrimmed=true \
+  /p:PublishTrimmed=false \
   /p:EnableCompressionInSingleFile=true \
   /p:DebuggerSupport=false \
   /p:DebugType=None \
@@ -256,7 +282,7 @@ dotnet publish -c Release \
   --self-contained true \
   /p:PublishSingleFile=true \
   /p:IncludeNativeLibrariesForSelfExtract=true \
-  /p:PublishTrimmed=true \
+  /p:PublishTrimmed=false \
   /p:EnableCompressionInSingleFile=true \
   /p:DebuggerSupport=false \
   /p:DebugType=None \
@@ -270,7 +296,7 @@ dotnet publish -c Release \
   --self-contained true \
   /p:PublishSingleFile=true \
   /p:IncludeNativeLibrariesForSelfExtract=true \
-  /p:PublishTrimmed=true \
+  /p:PublishTrimmed=false \
   /p:EnableCompressionInSingleFile=true \
   /p:DebuggerSupport=false \
   /p:DebugType=None \
@@ -284,7 +310,7 @@ dotnet publish -c Release \
   --self-contained true \
   /p:PublishSingleFile=true \
   /p:IncludeNativeLibrariesForSelfExtract=true \
-  /p:PublishTrimmed=true \
+  /p:PublishTrimmed=false \
   /p:EnableCompressionInSingleFile=true \
   /p:DebuggerSupport=false \
   /p:DebugType=None \
@@ -293,10 +319,12 @@ dotnet publish -c Release \
 
 Les exécutables optimisés seront générés dans `./publish/<platform>/`
 
+> Les binaires sont self-contained et single-file. Le trimming est désactivé car ILGPU compile ses kernels à l'exécution.
+
 ### Intégration continue et releases
 
 - `.github/workflows/ci.yml` compile et teste le projet à chaque push et pull request.
-- `.github/workflows/release.yml` publie automatiquement les binaires Windows, Linux et macOS lors de la création d'un tag `v*` ou `Fractals-v*`, puis les attache à la release GitHub.
+- `.github/workflows/release.yml` publie automatiquement les binaires Windows, Linux et macOS (self-contained single-file, non-trimmés pour préserver ILGPU) lors de la création d'un tag `v*` ou `Fractals-v*`, puis les attache à la release GitHub.
 
 ## 🤝 Contribution
 
