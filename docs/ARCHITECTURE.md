@@ -15,6 +15,7 @@
 Fractals/
 ├── Fractals.sln
 ├── README.md
+├── TRANSLATING.md
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── CODE_OF_CONDUCT.md
@@ -56,6 +57,9 @@ Fractals/
 │       │   ├── FractalLogger.cs
 │       │   ├── FractalModels.cs
 │       │   └── FractalPresetManager.cs
+│       ├── Localization/
+│       │   ├── Localization.cs
+│       │   └── TranslateExtension.cs
 │       ├── Rendering/
 │       │   └── GpuFractalRenderer.cs
 │       └── Views/
@@ -81,3 +85,4 @@ Fractals/
 - **Smooth coloring**: logarithmic interpolation for fluid colors.
 - **GPU rendering**: ILGPU kernels for CUDA/OpenCL with automatic CPU fallback.
 - **Adaptive precision**: FP32 on GPU, FP64 on CPU for deep zooms.
+- **Runtime localization**: dictionary-backed `Localization` service with XAML bindings, so language changes refresh the panel without restarting.

@@ -1,6 +1,6 @@
 # Usage
 
-The application UI is in French; this guide is in English.
+The UI supports English and French; this guide is in English.
 
 ## First launch
 
@@ -10,6 +10,7 @@ The application UI is in French; this guide is in English.
 4. Press `F1`–`F5` to switch fractals.
 5. Press `Q` then `1`–`5` to change quality.
 6. Press `I` then `1`–`5` to change the iteration level.
+7. Use the **Language** section in the panel to switch between `Auto`, `Français`, and `English`.
 
 ## Exploration
 
@@ -61,25 +62,25 @@ The application UI is in French; this guide is in English.
 
 ## Quality presets
 
-The UI labels remain in French.
+Preset names are translated in the UI; the identifiers below are the canonical names.
 
-| Index | UI label | Resolution | Shortcut |
-|-------|----------|------------|----------|
-| 1 | **Rapide** | 1280 × 720 | Q+1 |
-| 2 | **Normal** | Screen resolution | Q+2 |
-| 3 | **Haute** | 2560 × 1440 | Q+3 |
-| 4 | **Ultra** | 3840 × 2160 (4K) | Q+4 |
-| 5 | **Extrême** | 7680 × 4320 (8K) | Q+5 |
+| Index | UI label (EN / FR) | Resolution | Shortcut |
+|-------|--------------------|------------|----------|
+| 1 | **Fast / Rapide** | 1280 × 720 | Q+1 |
+| 2 | **Normal / Normal** | Screen resolution | Q+2 |
+| 3 | **High / Haute** | 2560 × 1440 | Q+3 |
+| 4 | **Ultra / Ultra** | 3840 × 2160 (4K) | Q+4 |
+| 5 | **Extreme / Extrême** | 7680 × 4320 (8K) | Q+5 |
 
 ## Iteration levels
 
-| Index | UI label | Iterations | Shortcut | Approx. time at 1080p |
-|-------|----------|------------|----------|------------------------|
-| 1 | **Très rapide** | 100 | I+1 | ~0.5 s |
-| 2 | **Rapide** | 300 | I+2 | ~1.5 s |
-| 3 | **Normal** | 500 | I+3 | ~2.5 s |
-| 4 | **Détaillé** | 1000 | I+4 | ~5 s |
-| 5 | **Très détaillé** | 2000 | I+5 | ~10 s |
+| Index | UI label (EN / FR) | Iterations | Shortcut | Approx. time at 1080p |
+|-------|--------------------|------------|----------|------------------------|
+| 1 | **Very fast / Très rapide** | 100 | I+1 | ~0.5 s |
+| 2 | **Fast / Rapide** | 300 | I+2 | ~1.5 s |
+| 3 | **Normal / Normal** | 500 | I+3 | ~2.5 s |
+| 4 | **Detailed / Détaillé** | 1000 | I+4 | ~5 s |
+| 5 | **Very detailed / Très détaillé** | 2000 | I+5 | ~10 s |
 
 Times are approximate and depend on your CPU/GPU.
 

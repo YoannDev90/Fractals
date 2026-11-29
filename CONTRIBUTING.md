@@ -44,7 +44,7 @@ xvfb-run -a -s "-screen 0 1920x1080x24" \
 ## Code style
 
 - Follow the existing C# style (4-space indentation, block namespaces, `_camelCase` fields).
-- UI strings and source comments are in **French**; README and repository documentation are in **English**.
+- UI strings are localized through `Localization.Get`/`Localization.Format` in code and `{loc:Translate Key}` in XAML. Source comments and repository documentation are in **English**.
 - Keep hot rendering paths allocation-free where practical.
 - Prefer small, focused changes over large rewrites.
 - Add or update tests for behavior changes, especially config parsing, GPU fallback, and rendering correctness.

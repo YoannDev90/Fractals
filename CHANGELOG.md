@@ -14,12 +14,15 @@ All notable changes to this project are documented here. The format is based on 
 - English documentation, contribution guide, changelog, security policy, and issue/PR templates.
 - Shortened README with detailed guides moved to `docs/`.
 - Repository screenshot in `docs/`.
+- Runtime UI localization (English/French) with a language selector and `ui_language` configuration key.
+- `TRANSLATING.md` guide and localization tests.
 
 ### Changed
 
 - Reorganized the repository into `src/Fractals` and `tests/Fractals.Tests`.
 - Updated solution, CI, release workflow, and Avalonia resource paths for the new layout.
 - Config saves now patch the TOML file in place, preserving comments and unknown keys.
+- Source comments are now in English.
 
 ## [Fractals-v6] - 2026-11-29
 
