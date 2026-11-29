@@ -21,11 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Fractals.csproj" />
+    <ProjectReference Include="../../src/Fractals/Fractals.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="../config.toml" Link="config.toml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Fractals/config.toml" Link="config.toml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

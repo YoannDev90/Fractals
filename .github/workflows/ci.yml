@@ -43,7 +43,7 @@ jobs:
 
       - name: Test
         run: >
-          dotnet test Fractals.Tests/Fractals.Tests.csproj
+          dotnet test tests/Fractals.Tests/Fractals.Tests.csproj
           -c Release --no-build
           --results-directory TestResults
           --logger "trx;LogFileName=test-results.trx"

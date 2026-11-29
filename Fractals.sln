@@ -1,8 +1,8 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fractals", "Fractals.csproj", "{C50A75BB-1B98-4B19-95FC-C678B03FC8AA}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fractals", "src\Fractals\Fractals.csproj", "{C50A75BB-1B98-4B19-95FC-C678B03FC8AA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fractals.Tests", "Fractals.Tests\Fractals.Tests.csproj", "{E91367A7-4557-4648-BF66-D69634E42F1C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fractals.Tests", "tests\Fractals.Tests\Fractals.Tests.csproj", "{E91367A7-4557-4648-BF66-D69634E42F1C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

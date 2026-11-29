@@ -29,7 +29,7 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Test
-        run: dotnet test Fractals.Tests/Fractals.Tests.csproj -c Release
+        run: dotnet test tests/Fractals.Tests/Fractals.Tests.csproj -c Release
 
       - name: Publish binaries
         shell: bash
@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           for rid in win-x64 linux-x64 osx-x64 osx-arm64; do
-            dotnet publish Fractals.csproj -c Release -r "$rid" \
+            dotnet publish src/Fractals/Fractals.csproj -c Release -r "$rid" \
               --self-contained true \
               -p:PublishSingleFile=true \
               -p:IncludeNativeLibrariesForSelfExtract=true \
