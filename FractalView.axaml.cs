@@ -321,7 +321,8 @@ namespace Fractals
             double juliaReal, double juliaImag, CancellationToken token)
         {
             var options = new ParallelOptions { CancellationToken = token };
-            bool useSimd = fractalType is FractalType.Mandelbrot or FractalType.Julia;
+            bool useSimd = fractalType is FractalType.Mandelbrot or FractalType.Julia
+                or FractalType.BurningShip or FractalType.Tricorn;
 
             Parallel.For(yStart, yEnd, options, py =>
             {
@@ -355,6 +356,9 @@ namespace Fractals
         {
             int lanes = Vec.Count;
             bool isMandelbrot = fractalType == FractalType.Mandelbrot;
+            bool isBurningShip = fractalType == FractalType.BurningShip;
+            bool isTricorn = fractalType == FractalType.Tricorn;
+            bool usePixelConstant = isMandelbrot || isBurningShip || isTricorn;
 
             var zero = Vec.Zero;
             var zeroMask = VecL.Zero;
@@ -374,7 +378,7 @@ namespace Fractals
                 var x0 = new Vec(xCoords.AsSpan(px, lanes));
 
                 Vec vx, vy, cReal, cImag;
-                if (isMandelbrot)
+                if (usePixelConstant)
                 {
                     vx = zero;
                     vy = zero;
@@ -426,7 +430,12 @@ namespace Fractals
                         break;
 
                     var newX = vx * vx - vy * vy + cReal;
-                    vy = two * vx * vy + cImag;
+                    if (isBurningShip)
+                        vy = two * SN.Vector.Abs(vx) * SN.Vector.Abs(vy) + cImag;
+                    else if (isTricorn)
+                        vy = SN.Vector.Negate(two * vx * vy) + cImag;
+                    else
+                        vy = two * vx * vy + cImag;
                     vx = newX;
 
                     counts += SN.Vector.ConditionalSelect(active, one, zero);
