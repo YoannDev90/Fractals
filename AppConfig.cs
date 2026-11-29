@@ -14,6 +14,7 @@ namespace Fractals
 
         // General
         public int DefaultQuality { get; set; } = 1;
+        public int DefaultIterations { get; set; } = 1;
         public int MaxHistoryStates { get; set; } = 50;
         public bool ShowPanelOnStartup { get; set; } = true;
 
@@ -25,6 +26,9 @@ namespace Fractals
 
         // Quality Presets
         public List<QualityPreset> QualityPresets { get; set; } = new();
+
+        // Iteration Presets
+        public List<IterationPreset> IterationPresets { get; set; } = new();
 
         // Rendering
         public int RefreshEveryNLines { get; set; } = 5;
@@ -76,6 +80,7 @@ namespace Fractals
                 if (model.TryGetValue("general", out var generalObj) && generalObj is TomlTable general)
                 {
                     config.DefaultQuality = GetInt(general, "default_quality", 1);
+                    config.DefaultIterations = GetInt(general, "default_iterations", 1);
                     config.MaxHistoryStates = GetInt(general, "max_history_states", 50);
                     config.ShowPanelOnStartup = GetBool(general, "show_panel_on_startup", true);
                 }
@@ -106,6 +111,24 @@ namespace Fractals
                                     MaxIterations = GetInt(preset, "max_iterations", 300),
                                     UseScreenResolution = GetBool(preset, "use_screen_resolution", false)
                                 });
+                            }
+                        }
+                    }
+                }
+
+                // Charger Iteration Presets
+                if (model.TryGetValue("iteration_presets", out var iterationPresetsObj) && iterationPresetsObj is TomlTable iterationPresets)
+                {
+                    if (iterationPresets.TryGetValue("preset", out var iterationPresetArray) && iterationPresetArray is TomlTableArray iterationArray)
+                    {
+                        foreach (var item in iterationArray)
+                        {
+                            if (item is TomlTable preset)
+                            {
+                                config.IterationPresets.Add(new IterationPreset(
+                                    GetString(preset, "name", "Normal"),
+                                    GetInt(preset, "max_iterations", 300)
+                                ));
                             }
                         }
                     }
@@ -170,6 +193,15 @@ namespace Fractals
                 new QualityPreset { Name = "Haute", Width = 2560, Height = 1440, MaxIterations = 500 },
                 new QualityPreset { Name = "Ultra", Width = 3840, Height = 2160, MaxIterations = 1000 },
                 new QualityPreset { Name = "Extrême", Width = 7680, Height = 4320, MaxIterations = 2000 }
+            };
+
+            IterationPresets = new List<IterationPreset>
+            {
+                new IterationPreset("Très rapide", 100),
+                new IterationPreset("Rapide", 300),
+                new IterationPreset("Normal", 500),
+                new IterationPreset("Détaillé", 1000),
+                new IterationPreset("Très détaillé", 2000)
             };
         }
 

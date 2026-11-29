@@ -8,36 +8,122 @@ namespace Fractals
     /// </summary>
     public static class FractalColorizer
     {
+        private const int PaletteSize = 3600;
+        private const double Ln2 = 0.6931471805599453;
+        private const double PaletteScale = PaletteSize / 360.0;
+
+        private static double _saturation = 0.8;
+        private static double _value = 1.0;
+        private static double _hueMultiplier = 3.0;
+        private static uint[] _palette = BuildPalette(0.8, 1.0);
+
         /// <summary>
-        /// Calcule la couleur d'un pixel en fonction du nombre d'itérations
+        /// Configure la palette de couleurs (saturation, valeur, cycles de teinte).
+        /// </summary>
+        public static void Configure(double saturation, double value, double hueMultiplier)
+        {
+            _saturation = saturation;
+            _value = value;
+            _hueMultiplier = hueMultiplier;
+            _palette = BuildPalette(saturation, value);
+        }
+
+        private static uint[] BuildPalette(double saturation, double value)
+        {
+            var palette = new uint[PaletteSize];
+            for (int i = 0; i < PaletteSize; i++)
+            {
+                double hue = i * (360.0 / PaletteSize);
+                palette[i] = HsvToArgb(hue, saturation, value);
+            }
+            return palette;
+        }
+
+        /// <summary>
+        /// Calcule la couleur ARGB (0xAARRGGBB) d'un pixel.
+        /// </summary>
+        public static uint GetArgb(int iter, int maxIter, double lastX, double lastY)
+        {
+            if (iter >= maxIter)
+                return 0xFF000000;
+
+            double zn = Math.Sqrt(lastX * lastX + lastY * lastY);
+            double smooth = iter + 1 - Math.Log(Math.Log(zn)) / Ln2;
+            if (double.IsNaN(smooth) || double.IsInfinity(smooth))
+                smooth = iter;
+
+            double hue = 360.0 * (smooth / maxIter * _hueMultiplier) % 360.0;
+            if (hue < 0)
+                hue += 360.0;
+
+            int index = (int)(hue * PaletteScale);
+            if (index < 0)
+                index = 0;
+            if (index >= PaletteSize)
+                index = PaletteSize - 1;
+
+            return _palette[index];
+        }
+
+        /// <summary>
+        /// Calcule la couleur d'un pixel (compatibilité).
         /// </summary>
         public static Color GetColor(int iter, int maxIter, double lastX, double lastY)
         {
-            if (iter == maxIter) 
+            if (iter >= maxIter)
                 return Colors.Black;
 
-            // Smooth coloring avec les dernières valeurs de x et y
             double zn = Math.Sqrt(lastX * lastX + lastY * lastY);
-            double smooth = iter + 1 - Math.Log(Math.Log(zn)) / Math.Log(2.0);
-            double hue = 360.0 * (smooth / maxIter * 3.0) % 360.0;
-            
-            return HsvToColor(hue, 0.8, 1.0);
+            double smooth = iter + 1 - Math.Log(Math.Log(zn)) / Ln2;
+            if (double.IsNaN(smooth) || double.IsInfinity(smooth))
+                smooth = iter;
+
+            double hue = 360.0 * (smooth / maxIter * _hueMultiplier) % 360.0;
+
+            return HsvToColor(hue, _saturation, _value);
         }
+
+        private static uint HsvToArgb(double h, double s, double v)
+        {
+            h %= 360;
+            if (h < 0) h += 360;
+            int hi = (int)(h / 60) % 6;
+            double f = h / 60 - Math.Floor(h / 60);
+            v *= 255;
+            byte p = (byte)(v * (1 - s));
+            byte q = (byte)(v * (1 - f * s));
+            byte t = (byte)(v * (1 - (1 - f) * s));
+            byte vb = (byte)v;
+
+            return hi switch
+            {
+                0 => Pack(vb, t, p),
+                1 => Pack(q, vb, p),
+                2 => Pack(p, vb, t),
+                3 => Pack(p, q, vb),
+                4 => Pack(t, p, vb),
+                _ => Pack(vb, p, q)
+            };
+        }
+
+        private static uint Pack(byte r, byte g, byte b)
+            => 0xFF000000u | ((uint)r << 16) | ((uint)g << 8) | b;
 
         /// <summary>
         /// Convertit une couleur HSV en RGB
         /// </summary>
         private static Color HsvToColor(double h, double s, double v)
         {
-            h = h % 360;
+            h %= 360;
+            if (h < 0) h += 360;
             int hi = (int)(h / 60) % 6;
             double f = h / 60 - Math.Floor(h / 60);
-            v = v * 255;
+            v *= 255;
             byte p = (byte)(v * (1 - s));
             byte q = (byte)(v * (1 - f * s));
             byte t = (byte)(v * (1 - (1 - f) * s));
             byte vb = (byte)v;
-            
+
             return hi switch
             {
                 0 => Color.FromArgb(255, vb, t, p),
@@ -50,4 +136,3 @@ namespace Fractals
         }
     }
 }
-

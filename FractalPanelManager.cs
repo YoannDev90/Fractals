@@ -9,7 +9,13 @@ namespace Fractals
     /// </summary>
     public class FractalPanelManager
     {
+        private static readonly SolidColorBrush SelectedBrush = new(Color.FromRgb(100, 200, 255));
+        private static readonly SolidColorBrush UnselectedBrush = new(Color.FromRgb(180, 180, 180));
+        private static readonly SolidColorBrush PausedBrush = new(Color.FromRgb(255, 170, 0));
+        private static readonly SolidColorBrush CompletedBrush = new(Color.FromRgb(136, 255, 136));
+
         private readonly UserControl _view;
+        private readonly Dictionary<string, Control> _controls = new();
 
         public FractalPanelManager(UserControl view)
         {
@@ -17,11 +23,25 @@ namespace Fractals
         }
 
         /// <summary>
+        /// Résout un contrôle par son nom et mémorise le résultat.
+        /// </summary>
+        private T? Find<T>(string name) where T : Control
+        {
+            if (_controls.TryGetValue(name, out var cached))
+                return cached as T;
+
+            var control = _view.FindControl<T>(name);
+            if (control != null)
+                _controls[name] = control;
+            return control;
+        }
+
+        /// <summary>
         /// Met à jour l'affichage du type de fractale
         /// </summary>
         public void UpdateFractalTypeDisplay(FractalType currentType)
         {
-            var fractalTypeText = _view.FindControl<TextBlock>("FractalTypeText");
+            var fractalTypeText = Find<TextBlock>("FractalTypeText");
             if (fractalTypeText != null)
             {
                 string displayName = currentType switch
@@ -44,7 +64,7 @@ namespace Fractals
         /// </summary>
         private void UpdateFractalListDisplay(FractalType currentType)
         {
-            var fractalList = _view.FindControl<StackPanel>("FractalList");
+            var fractalList = Find<StackPanel>("FractalList");
             if (fractalList == null) return;
 
             fractalList.Children.Clear();
@@ -66,7 +86,7 @@ namespace Fractals
                 {
                     Text = label,
                     FontSize = 15,
-                    Foreground = isSelected ? new SolidColorBrush(Color.FromRgb(100, 200, 255)) : new SolidColorBrush(Color.FromRgb(180, 180, 180)),
+                    Foreground = isSelected ? SelectedBrush : UnselectedBrush,
                     FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal
                 };
 
@@ -82,7 +102,7 @@ namespace Fractals
             double totalZoom = viewZoom * (3.0 / fractalScale);
             string zoomText = totalZoom < 100000 ? $"x {totalZoom:F5}" : $"x {totalZoom:E2}";
 
-            var zoomTextBlock = _view.FindControl<TextBlock>("ZoomText");
+            var zoomTextBlock = Find<TextBlock>("ZoomText");
             if (zoomTextBlock != null)
                 zoomTextBlock.Text = zoomText;
         }
@@ -92,8 +112,8 @@ namespace Fractals
         /// </summary>
         public void UpdateCenterDisplay(double centerX, double centerY)
         {
-            var centerXText = _view.FindControl<TextBlock>("CenterXText");
-            var centerYText = _view.FindControl<TextBlock>("CenterYText");
+            var centerXText = Find<TextBlock>("CenterXText");
+            var centerYText = Find<TextBlock>("CenterYText");
 
             if (centerXText != null)
                 centerXText.Text = $"{centerX:F8}";
@@ -106,8 +126,8 @@ namespace Fractals
         /// </summary>
         public void UpdateCursorDisplay(double mouseX, double mouseY)
         {
-            var cursorXText = _view.FindControl<TextBlock>("CursorXText");
-            var cursorYText = _view.FindControl<TextBlock>("CursorYText");
+            var cursorXText = Find<TextBlock>("CursorXText");
+            var cursorYText = Find<TextBlock>("CursorYText");
 
             if (cursorXText != null)
                 cursorXText.Text = $"{mouseX:F8}";
@@ -120,7 +140,7 @@ namespace Fractals
         /// </summary>
         public void UpdateQualityDisplay(List<QualityPreset> presets, int currentIndex)
         {
-            var qualityList = _view.FindControl<StackPanel>("QualityList");
+            var qualityList = Find<StackPanel>("QualityList");
             if (qualityList == null) return;
 
             qualityList.Children.Clear();
@@ -134,7 +154,7 @@ namespace Fractals
                 {
                     Text = string.Format("Q{0}. {1} ({2}x{3})", i + 1, preset.Name, preset.Width, preset.Height),
                     FontSize = 15,
-                    Foreground = isSelected ? new SolidColorBrush(Color.FromRgb(100, 200, 255)) : new SolidColorBrush(Color.FromRgb(180, 180, 180)),
+                    Foreground = isSelected ? SelectedBrush : UnselectedBrush,
                     FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal
                 };
 
@@ -147,7 +167,7 @@ namespace Fractals
         /// </summary>
         public void UpdateIterationDisplay(List<IterationPreset> presets, int currentIndex)
         {
-            var iterationList = _view.FindControl<StackPanel>("IterationList");
+            var iterationList = Find<StackPanel>("IterationList");
             if (iterationList == null) return;
 
             iterationList.Children.Clear();
@@ -161,7 +181,7 @@ namespace Fractals
                 {
                     Text = $"I{i + 1}. {preset.Name} ({preset.MaxIterations})",
                     FontSize = 15,
-                    Foreground = isSelected ? new SolidColorBrush(Color.FromRgb(100, 200, 255)) : new SolidColorBrush(Color.FromRgb(180, 180, 180)),
+                    Foreground = isSelected ? SelectedBrush : UnselectedBrush,
                     FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal
                 };
 
@@ -172,12 +192,12 @@ namespace Fractals
         /// <summary>
         /// Met à jour l'affichage de la génération
         /// </summary>
-        public void UpdateGenerationDisplay(bool isGenerating, bool isPaused, double speed, 
+        public void UpdateGenerationDisplay(bool isGenerating, bool isPaused, double speed,
             int currentLine, int totalLines, System.TimeSpan lastTime, string qualityName, string iterationName)
         {
-            var statusText = _view.FindControl<TextBlock>("GenerationStatusText");
-            var speedText = _view.FindControl<TextBlock>("GenerationSpeedText");
-            var timeRemainingText = _view.FindControl<TextBlock>("GenerationTimeRemainingText");
+            var statusText = Find<TextBlock>("GenerationStatusText");
+            var speedText = Find<TextBlock>("GenerationSpeedText");
+            var timeRemainingText = Find<TextBlock>("GenerationTimeRemainingText");
 
             if (isGenerating)
             {
@@ -185,9 +205,7 @@ namespace Fractals
                 if (statusText != null)
                 {
                     statusText.Text = isPaused ? "En pause" : "En cours";
-                    statusText.Foreground = isPaused 
-                        ? new SolidColorBrush(Color.FromRgb(255, 170, 0)) // Orange
-                        : new SolidColorBrush(Color.FromRgb(100, 200, 255)); // Cyan
+                    statusText.Foreground = isPaused ? PausedBrush : SelectedBrush;
                 }
 
                 // Vitesse
@@ -223,7 +241,7 @@ namespace Fractals
                 if (statusText != null)
                 {
                     statusText.Text = "Terminé";
-                    statusText.Foreground = new SolidColorBrush(Color.FromRgb(136, 255, 136)); // Vert
+                    statusText.Foreground = CompletedBrush;
                 }
 
                 if (speedText != null)
@@ -246,7 +264,7 @@ namespace Fractals
         /// </summary>
         public bool TogglePanelVisibility()
         {
-            var panel = _view.FindControl<Border>("InfoPanel");
+            var panel = Find<Border>("InfoPanel");
             if (panel != null)
             {
                 panel.IsVisible = !panel.IsVisible;

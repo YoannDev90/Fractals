@@ -10,7 +10,7 @@ namespace Fractals
         /// <summary>
         /// Calcule la fractale selon le type sélectionné
         /// </summary>
-        public static int Calculate(FractalType type, double x0, double y0, int maxIter, 
+        public static int Calculate(FractalType type, double x0, double y0, int maxIter,
             double juliaReal, double juliaImag, out double lastX, out double lastY)
         {
             return type switch
@@ -29,12 +29,37 @@ namespace Fractals
         /// </summary>
         private static int CalculateMandelbrot(double x0, double y0, int maxIter, out double lastX, out double lastY)
         {
+            // Points inside the main cardioid or the period-2 bulb never escape,
+            // so skip the iteration loop entirely for them.
+            double dx = x0 - 0.25;
+            double ySquared = y0 * y0;
+            double q = dx * dx + ySquared;
+            if (q * (q + dx) <= 0.25 * ySquared)
+            {
+                lastX = 0;
+                lastY = 0;
+                return maxIter;
+            }
+
+            double xPlusOne = x0 + 1.0;
+            if (xPlusOne * xPlusOne + ySquared <= 0.0625)
+            {
+                lastX = 0;
+                lastY = 0;
+                return maxIter;
+            }
+
             double x = 0, y = 0;
             int iter = 0;
-            while (x * x + y * y <= 4 && iter < maxIter)
+            while (iter < maxIter)
             {
-                double xtemp = x * x - y * y + x0;
-                y = 2 * x * y + y0;
+                double x2 = x * x;
+                double y2 = y * y;
+                if (x2 + y2 > 4.0)
+                    break;
+
+                double xtemp = x2 - y2 + x0;
+                y = 2.0 * x * y + y0;
                 x = xtemp;
                 iter++;
             }
@@ -46,15 +71,20 @@ namespace Fractals
         /// <summary>
         /// Julia Set: z = z² + c (avec c constant)
         /// </summary>
-        private static int CalculateJulia(double x0, double y0, int maxIter, 
+        private static int CalculateJulia(double x0, double y0, int maxIter,
             double juliaReal, double juliaImag, out double lastX, out double lastY)
         {
             double x = x0, y = y0;
             int iter = 0;
-            while (x * x + y * y <= 4 && iter < maxIter)
+            while (iter < maxIter)
             {
-                double xtemp = x * x - y * y + juliaReal;
-                y = 2 * x * y + juliaImag;
+                double x2 = x * x;
+                double y2 = y * y;
+                if (x2 + y2 > 4.0)
+                    break;
+
+                double xtemp = x2 - y2 + juliaReal;
+                y = 2.0 * x * y + juliaImag;
                 x = xtemp;
                 iter++;
             }
@@ -70,10 +100,15 @@ namespace Fractals
         {
             double x = 0, y = 0;
             int iter = 0;
-            while (x * x + y * y <= 4 && iter < maxIter)
+            while (iter < maxIter)
             {
-                double xtemp = x * x - y * y + x0;
-                y = 2 * Math.Abs(x) * Math.Abs(y) + y0;
+                double x2 = x * x;
+                double y2 = y * y;
+                if (x2 + y2 > 4.0)
+                    break;
+
+                double xtemp = x2 - y2 + x0;
+                y = 2.0 * Math.Abs(x) * Math.Abs(y) + y0;
                 x = xtemp;
                 iter++;
             }
@@ -89,10 +124,15 @@ namespace Fractals
         {
             double x = 0, y = 0;
             int iter = 0;
-            while (x * x + y * y <= 4 && iter < maxIter)
+            while (iter < maxIter)
             {
-                double xtemp = x * x - y * y + x0;
-                y = -2 * x * y + y0; // Conjugué
+                double x2 = x * x;
+                double y2 = y * y;
+                if (x2 + y2 > 4.0)
+                    break;
+
+                double xtemp = x2 - y2 + x0;
+                y = -2.0 * x * y + y0; // Conjugué
                 x = xtemp;
                 iter++;
             }
@@ -148,4 +188,3 @@ namespace Fractals
         }
     }
 }
-

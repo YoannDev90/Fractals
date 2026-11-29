@@ -6,7 +6,9 @@ using Avalonia.Media.Imaging;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using System;
+using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Fractals
@@ -18,6 +20,7 @@ namespace Fractals
         private readonly FractalHistory _history;
         private readonly FractalPresetManager _presetManager;
         private readonly FractalPanelManager _panelManager;
+        private readonly AppConfig _config;
 
         // État actuel de la fractale
         private FractalType _currentFractalType = FractalType.Mandelbrot;
@@ -36,6 +39,7 @@ namespace Fractals
         private WriteableBitmap? _bitmap;
         private bool _isGenerating = true;
         private bool _isPaused;
+        private CancellationTokenSource? _generationCts;
         
         // Dimensions actuelles
         private int _currentImageWidth;
@@ -50,7 +54,6 @@ namespace Fractals
         private Point _lastMousePosition;
 
         // Statistiques de génération
-        private DateTime _generationStartTime;
         private double _generationSpeed;
         private TimeSpan _lastGenerationTime;
         private int _currentLine;
@@ -65,24 +68,28 @@ namespace Fractals
             Focusable = true;
 
             // Initialiser les composants
+            _config = AppConfig.Instance;
+            FractalColorizer.Configure(_config.ColorSaturation, _config.ColorValue, _config.HueMultiplier);
+
             _logger = new FractalLogger();
             _logger.Log("Application démarrée");
 
-            string historyPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Fractals",
-                "History"
-            );
-            _history = new FractalHistory(historyPath, maxStates: 50);
+            _history = new FractalHistory(_config.GetHistoryDirectory(), maxStates: _config.MaxHistoryStates);
 
             // Initialiser avec une résolution par défaut
             int screenWidth = 1920;
             int screenHeight = 1080;
-            _presetManager = new FractalPresetManager(screenWidth, screenHeight);
+            _presetManager = new FractalPresetManager(screenWidth, screenHeight, _config.QualityPresets, _config.IterationPresets);
+            _presetManager.SetQualityIndex(_config.DefaultQuality);
+            _presetManager.SetIterationIndex(_config.DefaultIterations);
             _panelManager = new FractalPanelManager(this);
 
-            _currentImageWidth = screenWidth;
-            _currentImageHeight = screenHeight;
+            _fractalCenterX = _config.InitialCenterX;
+            _fractalCenterY = _config.InitialCenterY;
+            _fractalScale = _config.InitialScale;
+
+            _currentImageWidth = _presetManager.CurrentQuality.Width;
+            _currentImageHeight = _presetManager.CurrentQuality.Height;
             _maxIter = _presetManager.CurrentIteration.MaxIterations;
 
             this.AttachedToVisualTree += async (_, _) =>
@@ -102,8 +109,8 @@ namespace Fractals
                         _logger.Log($"Résolution d'écran détectée: {screenWidth}x{screenHeight}");
                         
                         _presetManager.UpdateScreenResolution(screenWidth, screenHeight);
-                        _currentImageWidth = screenWidth;
-                        _currentImageHeight = screenHeight;
+                        _currentImageWidth = _presetManager.CurrentQuality.Width;
+                        _currentImageHeight = _presetManager.CurrentQuality.Height;
                     }
                 }
 
@@ -152,16 +159,34 @@ namespace Fractals
 
         private async Task GenerateFractalAsync(bool showProgress)
         {
-            _logger.Log($"Génération - Résolution: {_currentImageWidth}x{_currentImageHeight}, " +
-                       $"Itérations: {_maxIter}, Centre: ({_fractalCenterX:F8}, {_fractalCenterY:F8}), " +
-                       $"Échelle: {_fractalScale:E2}");
+            _generationCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _generationCts = cts;
+            var token = cts.Token;
+
+            int width = _currentImageWidth;
+            int height = _currentImageHeight;
+            int maxIter = _maxIter;
+            FractalType fractalType = _currentFractalType;
+            double juliaReal = _juliaConstantReal;
+            double juliaImag = _juliaConstantImag;
+
+            double scale = _fractalScale / Math.Min(width, height);
+            double offsetX = _fractalCenterX - (_fractalScale * width / height) / 2;
+            double offsetY = _fractalCenterY - _fractalScale / 2;
+
+            // Coordonnées réelles de chaque colonne, calculées une seule fois par image.
+            var xCoords = new double[width];
+            for (int px = 0; px < width; px++)
+                xCoords[px] = offsetX + px * scale;
+
+            _logger.Log($"Génération - Résolution: {width}x{height}, " +
+                        $"Itérations: {maxIter}, Centre: ({_fractalCenterX:F8}, {_fractalCenterY:F8}), " +
+                        $"Échelle: {_fractalScale:E2}");
 
             _isGenerating = true;
             _isPaused = false;
-            _generationStartTime = DateTime.Now;
             _currentLine = 0;
-
-            UpdateAllDisplays();
 
             // Sauvegarder l'état actuel AVANT de générer
             if (_bitmap != null)
@@ -169,84 +194,80 @@ namespace Fractals
                 SaveCurrentState();
             }
 
-            _bitmap = new WriteableBitmap(
-                new PixelSize(_currentImageWidth, _currentImageHeight),
-                new Vector(96, 96),
-                Avalonia.Platform.PixelFormat.Bgra8888,
-                Avalonia.Platform.AlphaFormat.Opaque
-            );
-
             // Réinitialiser la vue
             _viewZoom = 1.0;
             _viewOffsetX = 0.0;
             _viewOffsetY = 0.0;
 
-            double scale = _fractalScale / Math.Min(_currentImageWidth, _currentImageHeight);
-            double offsetX = _fractalCenterX - (_fractalScale * _currentImageWidth / _currentImageHeight) / 2;
-            double offsetY = _fractalCenterY - _fractalScale / 2;
+            var bitmap = new WriteableBitmap(
+                new PixelSize(width, height),
+                new Vector(96, 96),
+                Avalonia.Platform.PixelFormat.Bgra8888,
+                Avalonia.Platform.AlphaFormat.Opaque
+            );
+            _bitmap = bitmap;
 
-            // Génération ligne par ligne
-            for (int py = 0; py < _currentImageHeight; py++)
+            UpdateAllDisplays();
+
+            bool reportProgress = showProgress && _config.ShowProgress;
+            int bandHeight = Math.Clamp(height / 32, 8, 128);
+            var bandBuffer = new uint[bandHeight * width];
+            var stopwatch = Stopwatch.StartNew();
+
+            try
             {
-                // Gestion de la pause
-                while (_isPaused)
+                for (int bandStart = 0; bandStart < height; bandStart += bandHeight)
                 {
-                    UpdateGenerationDisplay();
-                    await Task.Delay(100);
-                }
-
-                // Vérification d'annulation
-                if (!_isGenerating)
-                {
-                    _logger.Log("Génération annulée par l'utilisateur");
-                    return;
-                }
-
-                _currentLine = py;
-
-                using (var lockedBitmap = _bitmap.Lock())
-                {
-                    unsafe
+                    // Gestion de la pause
+                    while (_isPaused && !token.IsCancellationRequested)
                     {
-                        var ptr = (uint*)lockedBitmap.Address.ToPointer();
-                        int stride = lockedBitmap.RowBytes / 4;
+                        UpdateGenerationDisplay();
+                        await Task.Delay(50);
+                    }
+                    token.ThrowIfCancellationRequested();
 
-                        for (int px = 0; px < _currentImageWidth; px++)
-                        {
-                            double x0 = px * scale + offsetX;
-                            double y0 = py * scale + offsetY;
+                    int yStart = bandStart;
+                    int yEnd = Math.Min(bandStart + bandHeight, height);
 
-                            // Utiliser FractalCalculator
-                            int iter = FractalCalculator.Calculate(
-                                _currentFractalType, x0, y0, _maxIter,
-                                _juliaConstantReal, _juliaConstantImag,
-                                out double lastX, out double lastY
-                            );
+                    // Calcul parallèle hors du thread UI
+                    await Task.Run(
+                        () => ComputeBand(bandBuffer, xCoords, width, yStart, yEnd, scale, offsetY,
+                                          fractalType, maxIter, juliaReal, juliaImag, token),
+                        token);
 
-                            // Utiliser FractalColorizer
-                            Color color = FractalColorizer.GetColor(iter, _maxIter, lastX, lastY);
-                            ptr[py * stride + px] = (uint)((color.A << 24) | (color.R << 16) | (color.G << 8) | color.B);
-                        }
+                    token.ThrowIfCancellationRequested();
+
+                    // Copie vers le bitmap sur le thread UI
+                    CopyBandToBitmap(bitmap, bandBuffer, width, yStart, yEnd);
+
+                    _currentLine = yEnd;
+                    double elapsedSeconds = stopwatch.Elapsed.TotalSeconds;
+                    _generationSpeed = elapsedSeconds > 0 ? yEnd / elapsedSeconds : 0;
+
+                    if (reportProgress)
+                    {
+                        UpdateGenerationDisplay();
+                        InvalidateVisual();
                     }
                 }
-
-                // Calculer la vitesse
-                var elapsed = DateTime.Now - _generationStartTime;
-                if (elapsed.TotalSeconds > 0)
+            }
+            catch (OperationCanceledException)
+            {
+                if (ReferenceEquals(_generationCts, cts))
                 {
-                    _generationSpeed = py / elapsed.TotalSeconds;
-                }
-
-                // Rafraîchir l'affichage
-                if (showProgress && py % 5 == 0)
-                {
+                    _isGenerating = false;
+                    _isPaused = false;
                     UpdateGenerationDisplay();
-                    await Dispatcher.UIThread.InvokeAsync(() => InvalidateVisual());
-                    await Task.Delay(1);
                 }
+                return;
             }
 
-            _lastGenerationTime = DateTime.Now - _generationStartTime;
+            if (!ReferenceEquals(_generationCts, cts))
+            {
+                return;
+            }
+
+            _lastGenerationTime = stopwatch.Elapsed;
             _isGenerating = false;
             _isPaused = false;
             UpdateGenerationDisplay();
@@ -255,7 +276,56 @@ namespace Fractals
             SaveStateToHistory();
 
             _logger.Log($"Génération terminée - Durée: {_lastGenerationTime.TotalSeconds:F2}s, " +
-                       $"Vitesse: {_currentImageHeight / _lastGenerationTime.TotalSeconds:F1} lignes/s");
+                        $"Vitesse: {height / _lastGenerationTime.TotalSeconds:F1} lignes/s");
+        }
+
+        private static void ComputeBand(uint[] bandBuffer, double[] xCoords, int width, int yStart, int yEnd,
+            double scale, double offsetY, FractalType fractalType, int maxIter,
+            double juliaReal, double juliaImag, CancellationToken token)
+        {
+            var options = new ParallelOptions { CancellationToken = token };
+
+            Parallel.For(yStart, yEnd, options, py =>
+            {
+                int rowBase = (py - yStart) * width;
+                double y0 = py * scale + offsetY;
+
+                for (int px = 0; px < width; px++)
+                {
+                    double x0 = xCoords[px];
+
+                    int iter = FractalCalculator.Calculate(
+                        fractalType, x0, y0, maxIter,
+                        juliaReal, juliaImag,
+                        out double lastX, out double lastY);
+
+                    bandBuffer[rowBase + px] = FractalColorizer.GetArgb(iter, maxIter, lastX, lastY);
+                }
+            });
+        }
+
+        private static void CopyBandToBitmap(WriteableBitmap bitmap, uint[] bandBuffer, int width, int yStart, int yEnd)
+        {
+            using var framebuffer = bitmap.Lock();
+
+            unsafe
+            {
+                byte* destination = (byte*)framebuffer.Address;
+                int stride = framebuffer.RowBytes;
+                int rowBytes = width * sizeof(uint);
+
+                fixed (uint* source = bandBuffer)
+                {
+                    for (int py = yStart; py < yEnd; py++)
+                    {
+                        Buffer.MemoryCopy(
+                            source + (long)(py - yStart) * width,
+                            destination + (long)py * stride,
+                            rowBytes,
+                            rowBytes);
+                    }
+                }
+            }
         }
 
         protected override async void OnKeyDown(KeyEventArgs e)
@@ -437,6 +507,7 @@ namespace Fractals
 
         private void CancelAndRestorePrevious()
         {
+            _generationCts?.Cancel();
             _isGenerating = false;
             _isPaused = false;
 
@@ -604,39 +675,31 @@ namespace Fractals
 
         private void RegenerateAtMousePosition(bool zoomIn)
         {
-            double baseScaleX = Bounds.Width / _currentImageWidth;
-            double baseScaleY = Bounds.Height / _currentImageHeight;
-            double baseScale = Math.Min(baseScaleX, baseScaleY);
-
-            double imgX = (_lastMousePosition.X - (Bounds.Width - _currentImageWidth * baseScale * _viewZoom) / 2 - _viewOffsetX) / (baseScale * _viewZoom);
-            double imgY = (_lastMousePosition.Y - (Bounds.Height - _currentImageHeight * baseScale * _viewZoom) / 2 - _viewOffsetY) / (baseScale * _viewZoom);
-
-            double scale = _fractalScale / Math.Min(_currentImageWidth, _currentImageHeight);
-            double offsetX = _fractalCenterX - (_fractalScale * _currentImageWidth / _currentImageHeight) / 2;
-            double offsetY = _fractalCenterY - _fractalScale / 2;
-
-            double complexX = imgX * scale + offsetX;
-            double complexY = imgY * scale + offsetY;
-
+            var (complexX, complexY) = ScreenToComplex(_lastMousePosition);
             _fractalCenterX = complexX;
             _fractalCenterY = complexY;
 
+            double zoomFactor = _config.ZoomFactor > 1.0 ? _config.ZoomFactor : 3.0;
             if (zoomIn)
-                _fractalScale /= 3.0;
+                _fractalScale /= zoomFactor;
             else
-                _fractalScale *= 3.0;
+                _fractalScale *= zoomFactor;
 
             _ = GenerateFractalAsync(true);
         }
 
         private (double, double) GetComplexCoordinatesAtMouse()
         {
-            double baseScaleX = Bounds.Width / _currentImageWidth;
-            double baseScaleY = Bounds.Height / _currentImageHeight;
-            double baseScale = Math.Min(baseScaleX, baseScaleY);
+            return ScreenToComplex(_lastMousePosition);
+        }
 
-            double imgX = (_lastMousePosition.X - (Bounds.Width - _currentImageWidth * baseScale * _viewZoom) / 2 - _viewOffsetX) / (baseScale * _viewZoom);
-            double imgY = (_lastMousePosition.Y - (Bounds.Height - _currentImageHeight * baseScale * _viewZoom) / 2 - _viewOffsetY) / (baseScale * _viewZoom);
+        private (double X, double Y) ScreenToComplex(Point screenPoint)
+        {
+            double baseScale = Math.Min(Bounds.Width / _currentImageWidth, Bounds.Height / _currentImageHeight);
+            double displayScale = baseScale * _viewZoom;
+
+            double imgX = (screenPoint.X - (Bounds.Width - _currentImageWidth * displayScale) / 2 - _viewOffsetX) / displayScale;
+            double imgY = (screenPoint.Y - (Bounds.Height - _currentImageHeight * displayScale) / 2 - _viewOffsetY) / displayScale;
 
             double scale = _fractalScale / Math.Min(_currentImageWidth, _currentImageHeight);
             double offsetX = _fractalCenterX - (_fractalScale * _currentImageWidth / _currentImageHeight) / 2;
