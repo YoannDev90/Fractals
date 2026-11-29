@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [Fractals-v7] - 2026-11-29
+
 ### Added
 
 - GPU device selector in the panel (`Auto`, `CPU`, or a specific CUDA/OpenCL device).
@@ -61,7 +63,8 @@ All notable changes to this project are documented here. The format is based on 
 
 See the [GitHub releases](https://github.com/YoannDev90/Fractals/releases) for `Fractals-v1` through `Fractals-v3`.
 
-[Unreleased]: https://github.com/YoannDev90/Fractals/compare/Fractals-v6...HEAD
+[Unreleased]: https://github.com/YoannDev90/Fractals/compare/Fractals-v7...HEAD
+[Fractals-v7]: https://github.com/YoannDev90/Fractals/releases/tag/Fractals-v7
 [Fractals-v6]: https://github.com/YoannDev90/Fractals/releases/tag/Fractals-v6
 [Fractals-v5]: https://github.com/YoannDev90/Fractals/releases/tag/Fractals-v5
 [Fractals-v4]: https://github.com/YoannDev90/Fractals/releases/tag/Fractals-v4
