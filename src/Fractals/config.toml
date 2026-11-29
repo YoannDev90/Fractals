@@ -1,32 +1,32 @@
-# Configuration de l'application Fractals
-# Ce fichier permet de personnaliser tous les paramètres de l'application
+# Fractals application configuration
+# This file lets you customize all application settings
 
 [general]
-# Qualité par défaut au démarrage (0-4)
+# Default quality at startup (0-4)
 default_quality = 1
-# Preset d'itérations par défaut (0-4)
+# Default iteration preset at startup (0-4)
 default_iterations = 1
-# Nombre maximum d'états conservés dans l'historique
+# Maximum number of states kept in history
 max_history_states = 50
-# Afficher le panneau d'informations au démarrage
+# Show the information panel at startup
 show_panel_on_startup = true
 
 [fractale]
-# Fractale au démarrage : Mandelbrot, Julia, BurningShip, Tricorn, Newton
+# Fractal at startup: Mandelbrot, Julia, BurningShip, Tricorn, Newton
 default_type = "Mandelbrot"
-# Position initiale du centre
+# Initial center position
 initial_center_x = -0.5
 initial_center_y = 0.0
-# Échelle initiale
+# Initial scale
 initial_scale = 3.0
-# Facteur de zoom (3.0 = zoom x3 à chaque fois)
+# Zoom factor (3.0 = 3x zoom each time)
 zoom_factor = 3.0
 
 [quality_presets]
 # Format: [[quality_presets.preset]]
-# name = "Nom"
-# width = largeur
-# height = hauteur
+# name = "Name"
+# width = width
+# height = height
 
 [[quality_presets.preset]]
 name = "Rapide"
@@ -56,8 +56,8 @@ height = 4320
 
 [iteration_presets]
 # Format: [[iteration_presets.preset]]
-# name = "Nom"
-# max_iterations = nombre d'itérations
+# name = "Name"
+# max_iterations = iteration count
 
 [[iteration_presets.preset]]
 name = "Très rapide"
@@ -80,49 +80,51 @@ name = "Très détaillé"
 max_iterations = 2000
 
 [rendering]
-# Backend de rendu : "auto" (GPU si disponible, sinon CPU), "cpu" ou "gpu"
+# Rendering backend: "auto" (GPU if available, otherwise CPU), "cpu" or "gpu"
 backend = "auto"
-# En dessous de cette échelle (taille d'un pixel en unités complexes), le CPU FP64 est utilisé
+# Below this scale (pixel size in complex units), the FP64 CPU path is used
 gpu_min_scale = 0.0001
-# -1 = auto (CUDA puis GPU avec le plus de mémoire), sinon index affiché dans le panneau/log
+# -1 = auto (CUDA, then GPU with most memory); otherwise the index shown in the panel/log
 gpu_device = -1
-# Sous-chaîne du nom du GPU, prioritaire sur gpu_device (ex: "gfx1030")
+# GPU name substring, takes precedence over gpu_device (e.g. "gfx1030")
 gpu_device_name = ""
-# Les lignes sont calculées par bandes ; la hauteur de bande vaut 4× cette valeur (bornée entre 8 et 128)
+# Rows are computed in bands; band height is 4x this value (clamped between 8 and 128)
 refresh_every_n_lines = 5
-# Afficher la progression pendant la génération
+# Show progress during rendering
 show_progress = true
 
 [colors]
-# Saturation HSV (0.0 - 1.0)
+# HSV saturation (0.0 - 1.0)
 saturation = 0.8
-# Valeur HSV (0.0 - 1.0)
+# HSV value (0.0 - 1.0)
 value = 1.0
-# Multiplicateur de teinte (plus grand = plus de cycles de couleurs)
+# Hue multiplier (larger = more color cycles)
 hue_multiplier = 3.0
 
 [paths]
-# Dossier pour les logs (vide = utilise le dossier par défaut)
+# Log directory (empty = use the default directory)
 log_directory = ""
-# Dossier pour l'historique (vide = utilise le dossier par défaut)
+# History directory (empty = use the default directory)
 history_directory = ""
-# Dossier pour les exports (vide = utilise le dossier par défaut)
+# Export directory (empty = use the default directory)
 export_directory = ""
 
 [logging]
-# Activer les logs
+# Enable logs
 enabled = true
-# Niveau de log minimum (DEBUG, INFO, WARNING, ERROR)
+# Minimum log level (DEBUG, INFO, WARNING, ERROR)
 level = "INFO"
-# Garder les logs pendant N jours (0 = infini)
+# Keep logs for N days (0 = infinite)
 retention_days = 30
 
 [ui]
-# Police de caractères
+# UI language: "auto" (system), "fr" or "en"
+ui_language = "auto"
+# Font family
 font_family = "Inter"
-# Taille de police par défaut
+# Default font size
 font_size = 12
-# Couleur du panneau d'informations (ARGB en hexadécimal)
+# Information panel color (hex ARGB)
 panel_background = "#E6000000"
-# Couleur de surbrillance
+# Highlight color
 highlight_color = "#64C8FF"

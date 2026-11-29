@@ -6,7 +6,7 @@ using Avalonia.Media.Imaging;
 namespace Fractals
 {
     /// <summary>
-    /// Gestion de l'historique des fractales avec cache disque
+    /// Fractal history management with an on-disk cache
     /// </summary>
     public class FractalHistory
     {
@@ -28,8 +28,8 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Ajoute un état à l'historique. L'encodage PNG peut être long : il est
-        /// effectué hors du verrou, puis la liste est mise à jour rapidement.
+        /// Adds a state to the history. PNG encoding can be slow, so it runs
+        /// outside the lock and the list is then updated quickly.
         /// </summary>
         public void AddState(FractalState state, WriteableBitmap bitmap)
         {
@@ -47,7 +47,7 @@ namespace Fractals
 
             lock (_sync)
             {
-                // Supprimer tous les états après l'index actuel (si on a fait des undo)
+                // Drop all states after the current index (after undo operations)
                 if (_currentIndex < _history.Count - 1)
                 {
                     for (int i = _history.Count - 1; i > _currentIndex; i--)
@@ -60,7 +60,7 @@ namespace Fractals
                 _history.Add(state);
                 _currentIndex = _history.Count - 1;
 
-                // Nettoyer l'historique si trop d'éléments
+                // Trim the history when it grows too large
                 while (_history.Count > _maxStates)
                 {
                     filesToDelete.Add(_history[0].ImagePath);
@@ -73,7 +73,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Revenir à l'état précédent (Undo)
+        /// Returns to the previous state (undo)
         /// </summary>
         public FractalState? Undo()
         {
@@ -89,7 +89,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Avancer à l'état suivant (Redo)
+        /// Advances to the next state (redo)
         /// </summary>
         public FractalState? Redo()
         {
@@ -105,7 +105,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Charge l'image d'un état depuis le disque
+        /// Loads a state image from disk
         /// </summary>
         public WriteableBitmap? LoadImage(FractalState state)
         {
@@ -132,7 +132,7 @@ namespace Fractals
                 }
                 catch (IOException)
                 {
-                    // Un état en cours de lecture peut encore verrouiller le fichier.
+                    // A state being read may still hold a lock on the file.
                 }
                 catch (UnauthorizedAccessException)
                 {

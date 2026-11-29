@@ -3,7 +3,7 @@ using System;
 namespace Fractals
 {
     /// <summary>
-    /// Types de fractales disponibles
+    /// Available fractal types
     /// </summary>
     public enum FractalType
     {
@@ -13,9 +13,9 @@ namespace Fractals
         Tricorn,
         Newton
     }
-    
+
     /// <summary>
-    /// Préréglages de qualité (résolution)
+    /// Quality presets (resolution)
     /// </summary>
     public class QualityPreset
     {
@@ -43,9 +43,9 @@ namespace Fractals
             UseScreenResolution = false;
         }
     }
-    
+
     /// <summary>
-    /// Préréglages d'itérations
+    /// Iteration presets
     /// </summary>
     public class IterationPreset
     {
@@ -58,9 +58,9 @@ namespace Fractals
             MaxIterations = maxIterations;
         }
     }
-    
+
     /// <summary>
-    /// État d'une fractale pour l'historique
+    /// Fractal state stored in the history
     /// </summary>
     public class FractalState
     {

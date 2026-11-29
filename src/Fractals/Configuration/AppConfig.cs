@@ -19,7 +19,7 @@ namespace Fractals
         public int MaxHistoryStates { get; set; } = 50;
         public bool ShowPanelOnStartup { get; set; } = true;
 
-        // Fractale
+        // Fractal
         public double InitialCenterX { get; set; } = -0.5;
         public double InitialCenterY { get; set; } = 0.0;
         public double InitialScale { get; set; } = 3.0;
@@ -56,6 +56,7 @@ namespace Fractals
         public int LogRetentionDays { get; set; } = 30;
 
         // UI
+        public string UiLanguage { get; set; } = "auto";
         public string FontFamily { get; set; } = "Inter";
         public int FontSize { get; set; } = 12;
         public string PanelBackground { get; set; } = "#E6000000";
@@ -68,12 +69,12 @@ namespace Fractals
         {
             var config = new AppConfig();
             string configPath = GetConfigPath(path);
-            
+
             try
             {
                 if (!File.Exists(configPath))
                 {
-                    // Créer la config par défaut
+                    // Create the default config
                     if (path == null)
                         config.CreateDefaultConfig();
                     return config;
@@ -82,7 +83,7 @@ namespace Fractals
                 var tomlContent = File.ReadAllText(configPath);
                 var model = Toml.ToModel(tomlContent);
 
-                // Charger General
+                // Load general settings
                 if (model.TryGetValue("general", out var generalObj) && generalObj is TomlTable general)
                 {
                     config.DefaultQuality = GetInt(general, "default_quality", 1);
@@ -91,7 +92,7 @@ namespace Fractals
                     config.ShowPanelOnStartup = GetBool(general, "show_panel_on_startup", true);
                 }
 
-                // Charger Fractale
+                // Load fractal settings
                 if (model.TryGetValue("fractale", out var fractaleObj) && fractaleObj is TomlTable fractale)
                 {
                     config.InitialCenterX = GetDouble(fractale, "initial_center_x", -0.5);
@@ -105,7 +106,7 @@ namespace Fractals
                         : "Mandelbrot";
                 }
 
-                // Charger Quality Presets
+                // Load quality presets
                 if (model.TryGetValue("quality_presets", out var presetsObj) && presetsObj is TomlTable presets)
                 {
                     if (presets.TryGetValue("preset", out var presetArray) && presetArray is TomlTableArray array)
@@ -127,7 +128,7 @@ namespace Fractals
                     }
                 }
 
-                // Charger Iteration Presets
+                // Load iteration presets
                 if (model.TryGetValue("iteration_presets", out var iterationPresetsObj) && iterationPresetsObj is TomlTable iterationPresets)
                 {
                     if (iterationPresets.TryGetValue("preset", out var iterationPresetArray) && iterationPresetArray is TomlTableArray iterationArray)
@@ -145,7 +146,7 @@ namespace Fractals
                     }
                 }
 
-                // Charger Rendering
+                // Load rendering settings
                 if (model.TryGetValue("rendering", out var renderingObj) && renderingObj is TomlTable rendering)
                 {
                     config.RefreshEveryNLines = GetInt(rendering, "refresh_every_n_lines", 5);
@@ -156,7 +157,7 @@ namespace Fractals
                     config.GpuDeviceName = GetString(rendering, "gpu_device_name", "").Trim();
                 }
 
-                // Charger Colors
+                // Load color settings
                 if (model.TryGetValue("colors", out var colorsObj) && colorsObj is TomlTable colors)
                 {
                     config.ColorSaturation = GetDouble(colors, "saturation", 0.8);
@@ -164,7 +165,7 @@ namespace Fractals
                     config.HueMultiplier = GetDouble(colors, "hue_multiplier", 3.0);
                 }
 
-                // Charger Paths
+                // Load path settings
                 if (model.TryGetValue("paths", out var pathsObj) && pathsObj is TomlTable paths)
                 {
                     config.LogDirectory = GetString(paths, "log_directory", "");
@@ -172,7 +173,7 @@ namespace Fractals
                     config.ExportDirectory = GetString(paths, "export_directory", "");
                 }
 
-                // Charger Logging
+                // Load logging settings
                 if (model.TryGetValue("logging", out var loggingObj) && loggingObj is TomlTable logging)
                 {
                     config.LoggingEnabled = GetBool(logging, "enabled", true);
@@ -180,9 +181,10 @@ namespace Fractals
                     config.LogRetentionDays = GetInt(logging, "retention_days", 30);
                 }
 
-                // Charger UI
+                // Load UI settings
                 if (model.TryGetValue("ui", out var uiObj) && uiObj is TomlTable ui)
                 {
+                    config.UiLanguage = Localization.NormalizeLanguage(GetString(ui, "ui_language", "auto"));
                     config.FontFamily = GetString(ui, "font_family", "Inter");
                     config.FontSize = GetInt(ui, "font_size", 12);
                     config.PanelBackground = GetString(ui, "panel_background", "#E6000000");
@@ -191,7 +193,7 @@ namespace Fractals
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Erreur lors du chargement de la configuration : {ex.Message}");
+                Console.WriteLine(Localization.Format("LogConfigLoadError", ex.Message));
                 config.CreateDefaultConfig();
             }
 
@@ -199,8 +201,8 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Sauvegarde les réglages courants du panneau dans config.toml.
-        /// Les commentaires et les clés inconnues sont conservés.
+        /// Saves the current panel settings to config.toml.
+        /// Existing comments and unknown keys are preserved.
         /// </summary>
         public bool SaveRuntimeSettings(
             int qualityIndex,
@@ -248,6 +250,11 @@ namespace Fractals
                     ["gpu_device_name"] = Quote(GpuDeviceName)
                 });
 
+                SetSectionValues(lines, "ui", new Dictionary<string, string>
+                {
+                    ["ui_language"] = Quote(UiLanguage)
+                });
+
                 File.WriteAllLines(tempPath, lines);
                 File.Move(tempPath, configPath, overwrite: true);
                 return true;
@@ -255,7 +262,7 @@ namespace Fractals
             catch (Exception ex)
             {
                 try { File.Delete(tempPath); } catch { }
-                Console.WriteLine($"Erreur lors de la sauvegarde de la configuration : {ex.Message}");
+                Console.WriteLine(Localization.Format("LogConfigSaveError", ex.Message));
                 return false;
             }
         }
@@ -327,7 +334,7 @@ namespace Fractals
 
         private void CreateDefaultConfig()
         {
-            // Créer les presets par défaut
+            // Create the default presets
             QualityPresets = new List<QualityPreset>
             {
                 new QualityPreset { Name = "Rapide", Width = 1280, Height = 720, MaxIterations = 150 },

@@ -7,7 +7,7 @@ using ILGPU.Runtime;
 namespace Fractals
 {
     /// <summary>
-    /// Informations sur un device GPU exposé par ILGPU.
+    /// Information about a GPU device exposed by ILGPU.
     /// </summary>
     public sealed record GpuDeviceInfo(int Index, string Name, string Backend, long MemorySize)
     {
@@ -15,15 +15,17 @@ namespace Fractals
 
         public static string FormatMemory(long bytes)
         {
-            if (bytes <= 0) return "mémoire inconnue";
+            if (bytes <= 0) return Localization.Get("LogUnknownMemory");
             double gb = bytes / (1024.0 * 1024.0 * 1024.0);
-            return gb >= 1.0 ? $"{gb:F1} Go" : $"{bytes / (1024.0 * 1024.0):F0} Mo";
+            return gb >= 1.0
+                ? $"{gb:F1} {Localization.Get("UnitGigabytes")}"
+                : $"{bytes / (1024.0 * 1024.0):F0} {Localization.Get("UnitMegabytes")}";
         }
     }
 
     /// <summary>
-    /// Rendu GPU via ILGPU (CUDA/OpenCL) avec repli automatique sur le CPU.
-    /// Le noyau calcule en float ; les zooms profonds restent sur le CPU FP64.
+    /// GPU rendering through ILGPU (CUDA/OpenCL) with automatic CPU fallback.
+    /// The kernel computes in float; deep zooms stay on the FP64 CPU path.
     /// </summary>
     public sealed class GpuFractalRenderer : IDisposable
     {
@@ -65,8 +67,8 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Sélectionne le device GPU : index dans <see cref="GetDevices"/>,
-        /// ou sous-chaîne du nom (prioritaire). Index -1 = auto.
+        /// Selects the GPU device by index in <see cref="GetDevices"/>,
+        /// or by name substring (takes precedence). Index -1 = auto.
         /// </summary>
         public void Configure(int deviceIndex, string? deviceName, bool forceReset = false)
         {
@@ -89,7 +91,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Liste les GPU CUDA/OpenCL, triés de façon stable (CUDA puis nom).
+        /// Lists CUDA/OpenCL GPUs in a stable order (CUDA first, then name).
         /// </summary>
         public IReadOnlyList<GpuDeviceInfo> GetDevices()
         {
@@ -121,16 +123,16 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Description lisible des GPU détectés, pour les logs.
+        /// Human-readable description of detected GPUs for logs.
         /// </summary>
         public string DescribeDevices()
         {
             var devices = GetDevices();
             if (devices.Count == 0)
-                return "Aucun GPU OpenCL/CUDA détecté.";
+                return Localization.Get("LogNoGpu");
 
-            return "GPU détectés : " + string.Join("; ",
-                devices.Select(d => $"[{d.Index}] {d.DisplayName}"));
+            return Localization.Format("LogGpuDetected", string.Join("; ",
+                devices.Select(d => $"[{d.Index}] {d.DisplayName}")));
         }
 
         public bool TryRender(
@@ -153,13 +155,13 @@ namespace Fractals
 
             if (width <= 0 || height <= 0 || maxIter <= 0 || palette.Length == 0)
             {
-                error = "Paramètres de rendu GPU invalides.";
+                error = Localization.Get("LogGpuInvalidParams");
                 return false;
             }
 
             if (fractalType == FractalType.Newton)
             {
-                error = "Newton reste sur le chemin CPU.";
+                error = Localization.Get("LogNewtonCpu");
                 return false;
             }
 
@@ -218,7 +220,7 @@ namespace Fractals
                     if (_consecutiveFailures >= 3)
                     {
                         _disabled = true;
-                        _initError = $"Rendu GPU désactivé après plusieurs échecs : {ex.Message}";
+                        _initError = Localization.Format("LogGpuDisabledAfterFailures", ex.Message);
                     }
                     return false;
                 }
@@ -229,7 +231,7 @@ namespace Fractals
         {
             if (_disabled)
             {
-                error = _initError ?? "GPU désactivé.";
+                error = _initError ?? Localization.Get("LogGpuDisabled");
                 return false;
             }
 
@@ -257,7 +259,7 @@ namespace Fractals
                 if (device == null)
                 {
                     _disabled = true;
-                    _initError = "Aucun GPU OpenCL/CUDA détecté.";
+                    _initError = Localization.Get("LogNoGpu");
                     error = _initError;
                     return false;
                 }
@@ -275,7 +277,7 @@ namespace Fractals
             catch (Exception ex)
             {
                 _disabled = true;
-                _initError = $"Initialisation GPU impossible : {ex.Message}";
+                _initError = Localization.Format("LogGpuInitFailed", ex.Message);
                 error = _initError;
                 return false;
             }
@@ -373,7 +375,7 @@ namespace Fractals
 
             if (fractalType == 0)
             {
-                // Cardioïde principale et bulbe de période 2 : points intérieurs.
+                // Main cardioid and period-2 bulb: interior points.
                 float dx = x0 - 0.25f;
                 float yy = y0 * y0;
                 float q = dx * dx + yy;

@@ -5,7 +5,7 @@ using System.IO;
 namespace Fractals
 {
     /// <summary>
-    /// Système de logging pour l'application
+    /// Application logging system
     /// </summary>
     public class FractalLogger : IDisposable
     {
@@ -37,11 +37,11 @@ namespace Fractals
                     AutoFlush = true
                 };
 
-                _logWriter.WriteLine($"\n========== Session démarrée : {DateTime.Now:yyyy-MM-dd HH:mm:ss} ==========");
+                _logWriter.WriteLine($"\n========== {Localization.Format("LogSessionStarted", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"))} ==========");
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Erreur lors de l'initialisation du logging : {ex.Message}");
+                Debug.WriteLine(Localization.Format("LogLoggingInitError", ex.Message));
             }
         }
 
@@ -61,7 +61,7 @@ namespace Fractals
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Erreur d'écriture dans le log : {ex.Message}");
+                Debug.WriteLine(Localization.Format("LogWriteError", ex.Message));
             }
         }
 

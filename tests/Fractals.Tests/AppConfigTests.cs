@@ -60,6 +60,27 @@ public class AppConfigTests
     }
 
     [Fact]
+    public void Config_ParsesUiLanguage()
+    {
+        string path = Path.GetTempFileName();
+        File.WriteAllText(path, """
+            [ui]
+            ui_language = "FR"
+            """);
+
+        try
+        {
+            var config = AppConfig.Load(path);
+
+            Assert.Equal("fr", config.UiLanguage);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Config_SavesRuntimeSettingsAndPreservesComments()
     {
         string path = Path.GetTempFileName();
@@ -87,6 +108,7 @@ public class AppConfigTests
             config.RenderingBackend = "gpu";
             config.GpuDeviceIndex = 2;
             config.GpuDeviceName = "gfx1030";
+            config.UiLanguage = "fr";
 
             bool saved = config.SaveRuntimeSettings(
                 3, 4, FractalType.Julia, -0.8, 0.156, 0.01, path);
@@ -104,6 +126,7 @@ public class AppConfigTests
             Assert.Equal("gpu", reloaded.RenderingBackend);
             Assert.Equal(2, reloaded.GpuDeviceIndex);
             Assert.Equal("gfx1030", reloaded.GpuDeviceName);
+            Assert.Equal("fr", reloaded.UiLanguage);
         }
         finally
         {

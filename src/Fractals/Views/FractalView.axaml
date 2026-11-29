@@ -1,8 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Fractals"
              x:Class="Fractals.FractalView">
     <Grid>
-        <!-- Panneau d'informations flottant moderne -->
+        <!-- Modern floating information panel -->
         <Border x:Name="InfoPanel"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Top"
@@ -10,205 +11,218 @@
                 CornerRadius="20"
                 Width="320"
                 BoxShadow="0 8 32 #80000000">
-            <!-- Fond avec dégradé -->
+            <!-- Gradient background -->
             <Border.Background>
                 <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
                     <GradientStop Color="#F0000000" Offset="0"/>
                     <GradientStop Color="#E0000000" Offset="1"/>
                 </LinearGradientBrush>
             </Border.Background>
-            
-            <!-- Bordure subtile -->
-            <Border BorderBrush="#30FFFFFF" 
-                    BorderThickness="1" 
+
+            <!-- Subtle border -->
+            <Border BorderBrush="#30FFFFFF"
+                    BorderThickness="1"
                     CornerRadius="20"
                     Padding="25">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="900">
                     <StackPanel Spacing="20">
-                        <!-- En-tête avec titre de la fractale -->
-                        <Border Background="#20FFFFFF" 
-                                CornerRadius="12" 
+                        <!-- Header with fractal title -->
+                        <Border Background="#20FFFFFF"
+                                CornerRadius="12"
                                 Padding="15,12">
                             <StackPanel Spacing="4">
-                                <TextBlock Text="FRACTALE ACTIVE" 
-                                          FontSize="9" 
-                                          Foreground="#80FFFFFF" 
-                                          FontWeight="Bold" 
+                                <TextBlock Text="{loc:Translate ActiveFractal}"
+                                          FontSize="9"
+                                          Foreground="#80FFFFFF"
+                                          FontWeight="Bold"
                                           LetterSpacing="1"/>
                                 <TextBlock x:Name="FractalTypeText"
-                                          Text="Mandelbrot" 
-                                          FontSize="22" 
-                                          FontWeight="Bold" 
+                                          Text="Mandelbrot"
+                                          FontSize="22"
+                                          FontWeight="Bold"
                                           Foreground="#64C8FF"/>
                             </StackPanel>
                         </Border>
-                        
-                        <!-- Fractales disponibles -->
+
+                        <!-- Language selector -->
                         <StackPanel Spacing="8">
-                            <TextBlock Text="TYPE DE FRACTALE" 
-                                      FontSize="9" 
-                                      Foreground="#80FFFFFF" 
-                                      FontWeight="Bold" 
+                            <TextBlock Text="{loc:Translate LanguageSection}"
+                                      FontSize="9"
+                                      Foreground="#80FFFFFF"
+                                      FontWeight="Bold"
+                                      LetterSpacing="1"
+                                      Margin="4,0,0,4"/>
+                            <Border Background="#15FFFFFF" CornerRadius="10" Padding="12">
+                                <StackPanel x:Name="LanguageList" Spacing="5"/>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Available fractals -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{loc:Translate FractalType}"
+                                      FontSize="9"
+                                      Foreground="#80FFFFFF"
+                                      FontWeight="Bold"
                                       LetterSpacing="1"
                                       Margin="4,0,0,4"/>
                             <Border Background="#15FFFFFF" CornerRadius="10" Padding="12">
                                 <StackPanel x:Name="FractalList" Spacing="6"/>
                             </Border>
                         </StackPanel>
-                        
-                        <!-- Statistiques en grille -->
+
+                        <!-- Statistics grid -->
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" Margin="0,5,0,0">
                             <!-- Zoom -->
                             <Border Grid.Column="0" Grid.Row="0"
-                                    Background="#15FFFFFF" 
-                                    CornerRadius="10" 
+                                    Background="#15FFFFFF"
+                                    CornerRadius="10"
                                     Padding="12"
                                     Margin="0,0,5,5">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="ZOOM" 
-                                              FontSize="8" 
-                                              Foreground="#80FFFFFF" 
-                                              FontWeight="Bold" 
+                                    <TextBlock Text="{loc:Translate Zoom}"
+                                              FontSize="8"
+                                              Foreground="#80FFFFFF"
+                                              FontWeight="Bold"
                                               LetterSpacing="1"/>
-                                    <TextBlock x:Name="ZoomText" 
-                                              Text="x 1.00000" 
-                                              FontSize="14" 
-                                              Foreground="White" 
+                                    <TextBlock x:Name="ZoomText"
+                                              Text="x 1.00000"
+                                              FontSize="14"
+                                              Foreground="White"
                                               FontWeight="SemiBold"/>
                                 </StackPanel>
                             </Border>
-                            
-                            <!-- Statut -->
+
+                            <!-- Status -->
                             <Border Grid.Column="1" Grid.Row="0"
-                                    Background="#15FFFFFF" 
-                                    CornerRadius="10" 
+                                    Background="#15FFFFFF"
+                                    CornerRadius="10"
                                     Padding="12"
                                     Margin="5,0,0,5">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="STATUT" 
-                                              FontSize="8" 
-                                              Foreground="#80FFFFFF" 
-                                              FontWeight="Bold" 
+                                    <TextBlock Text="{loc:Translate Status}"
+                                              FontSize="8"
+                                              Foreground="#80FFFFFF"
+                                              FontWeight="Bold"
                                               LetterSpacing="1"/>
-                                    <TextBlock x:Name="GenerationStatusText" 
-                                              Text="Prêt" 
-                                              FontSize="14" 
-                                              Foreground="#64C8FF" 
+                                    <TextBlock x:Name="GenerationStatusText"
+                                              Text="{loc:Translate StatusReady}"
+                                              FontSize="14"
+                                              Foreground="#64C8FF"
                                               FontWeight="SemiBold"/>
                                 </StackPanel>
                             </Border>
-                            
-                            <!-- Vitesse -->
+
+                            <!-- Speed -->
                             <Border Grid.Column="0" Grid.Row="1"
-                                    Background="#15FFFFFF" 
-                                    CornerRadius="10" 
+                                    Background="#15FFFFFF"
+                                    CornerRadius="10"
                                     Padding="12"
                                     Margin="0,5,5,0">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="VITESSE" 
-                                              FontSize="8" 
-                                              Foreground="#80FFFFFF" 
-                                              FontWeight="Bold" 
+                                    <TextBlock Text="{loc:Translate Speed}"
+                                              FontSize="8"
+                                              Foreground="#80FFFFFF"
+                                              FontWeight="Bold"
                                               LetterSpacing="1"/>
-                                    <TextBlock x:Name="GenerationSpeedText" 
-                                              Text="-- lignes/s" 
-                                              FontSize="14" 
-                                              Foreground="White" 
+                                    <TextBlock x:Name="GenerationSpeedText"
+                                              Text="{loc:Translate SpeedPlaceholder}"
+                                              FontSize="14"
+                                              Foreground="White"
                                               FontWeight="SemiBold"/>
                                 </StackPanel>
                             </Border>
-                            
-                            <!-- Temps restant -->
+
+                            <!-- Remaining time -->
                             <Border Grid.Column="1" Grid.Row="1"
-                                    Background="#15FFFFFF" 
-                                    CornerRadius="10" 
+                                    Background="#15FFFFFF"
+                                    CornerRadius="10"
                                     Padding="12"
                                     Margin="5,5,0,0">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="TEMPS" 
-                                              FontSize="8" 
-                                              Foreground="#80FFFFFF" 
-                                              FontWeight="Bold" 
+                                    <TextBlock Text="{loc:Translate Time}"
+                                              FontSize="8"
+                                              Foreground="#80FFFFFF"
+                                              FontWeight="Bold"
                                               LetterSpacing="1"/>
-                                    <TextBlock x:Name="GenerationTimeRemainingText" 
-                                              Text="--" 
-                                              FontSize="14" 
-                                              Foreground="#FFAA00" 
+                                    <TextBlock x:Name="GenerationTimeRemainingText"
+                                              Text="--"
+                                              FontSize="14"
+                                              Foreground="#FFAA00"
                                               FontWeight="SemiBold"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
-                        
-                        <!-- Centre et Curseur -->
+
+                        <!-- Center and cursor -->
                         <StackPanel Spacing="8">
-                            <TextBlock Text="COORDONNÉES COMPLEXES" 
-                                      FontSize="9" 
-                                      Foreground="#80FFFFFF" 
-                                      FontWeight="Bold" 
+                            <TextBlock Text="{loc:Translate ComplexCoordinates}"
+                                      FontSize="9"
+                                      Foreground="#80FFFFFF"
+                                      FontWeight="Bold"
                                       LetterSpacing="1"
                                       Margin="4,0,0,4"/>
                             <Border Background="#15FFFFFF" CornerRadius="10" Padding="12">
                                 <StackPanel Spacing="10">
-                                    <!-- Centre -->
+                                    <!-- Center -->
                                     <StackPanel Spacing="3">
-                                        <TextBlock Text="Centre" 
-                                                  FontSize="10" 
-                                                  Foreground="#B0FFFFFF" 
+                                        <TextBlock Text="{loc:Translate Center}"
+                                                  FontSize="10"
+                                                  Foreground="#B0FFFFFF"
                                                   FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="CenterXText" 
-                                                  Text="-0.50000000" 
-                                                  FontSize="13" 
+                                        <TextBlock x:Name="CenterXText"
+                                                  Text="-0.50000000"
+                                                  FontSize="13"
                                                   Foreground="#64C8FF"
                                                   FontFamily="Consolas,monospace"/>
-                                        <TextBlock x:Name="CenterYText" 
-                                                  Text="0.00000000i" 
-                                                  FontSize="13" 
+                                        <TextBlock x:Name="CenterYText"
+                                                  Text="0.00000000i"
+                                                  FontSize="13"
                                                   Foreground="#64C8FF"
                                                   FontFamily="Consolas,monospace"/>
                                     </StackPanel>
-                                    
+
                                     <Border Height="1" Background="#20FFFFFF"/>
-                                    
-                                    <!-- Curseur -->
+
+                                    <!-- Cursor -->
                                     <StackPanel Spacing="3">
-                                        <TextBlock Text="Curseur" 
-                                                  FontSize="10" 
-                                                  Foreground="#B0FFFFFF" 
+                                        <TextBlock Text="{loc:Translate Cursor}"
+                                                  FontSize="10"
+                                                  Foreground="#B0FFFFFF"
                                                   FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="CursorXText" 
-                                                  Text="0.00000000" 
-                                                  FontSize="13" 
+                                        <TextBlock x:Name="CursorXText"
+                                                  Text="0.00000000"
+                                                  FontSize="13"
                                                   Foreground="White"
                                                   FontFamily="Consolas,monospace"/>
-                                        <TextBlock x:Name="CursorYText" 
-                                                  Text="0.00000000i" 
-                                                  FontSize="13" 
+                                        <TextBlock x:Name="CursorYText"
+                                                  Text="0.00000000i"
+                                                  FontSize="13"
                                                   Foreground="White"
                                                   FontFamily="Consolas,monospace"/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
-                        
-                        <!-- Résolution -->
+
+                        <!-- Quality -->
                         <StackPanel Spacing="8">
-                            <TextBlock Text="QUALITÉ • Q + 1-5" 
-                                      FontSize="9" 
-                                      Foreground="#80FFFFFF" 
-                                      FontWeight="Bold" 
+                            <TextBlock Text="{loc:Translate QualitySection}"
+                                      FontSize="9"
+                                      Foreground="#80FFFFFF"
+                                      FontWeight="Bold"
                                       LetterSpacing="1"
                                       Margin="4,0,0,4"/>
                             <Border Background="#15FFFFFF" CornerRadius="10" Padding="12">
                                 <StackPanel x:Name="QualityList" Spacing="5"/>
                             </Border>
                         </StackPanel>
-                        
-                        <!-- Itérations -->
+
+                        <!-- Iterations -->
                         <StackPanel Spacing="8">
-                            <TextBlock Text="ITÉRATIONS • I + 1-5" 
-                                      FontSize="9" 
-                                      Foreground="#80FFFFFF" 
-                                      FontWeight="Bold" 
+                            <TextBlock Text="{loc:Translate IterationsSection}"
+                                      FontSize="9"
+                                      Foreground="#80FFFFFF"
+                                      FontWeight="Bold"
                                       LetterSpacing="1"
                                       Margin="4,0,0,4"/>
                             <Border Background="#15FFFFFF" CornerRadius="10" Padding="12">
@@ -218,7 +232,7 @@
 
                         <!-- GPU -->
                         <StackPanel Spacing="8">
-                            <TextBlock Text="GPU • CLIQUER POUR CHANGER"
+                            <TextBlock Text="{loc:Translate GpuSection}"
                                       FontSize="9"
                                       Foreground="#80FFFFFF"
                                       FontWeight="Bold"
@@ -229,9 +243,9 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- Persistance -->
+                        <!-- Persistence -->
                         <StackPanel Spacing="8">
-                            <TextBlock Text="PERSISTANCE"
+                            <TextBlock Text="{loc:Translate Persistence}"
                                       FontSize="9"
                                       Foreground="#80FFFFFF"
                                       FontWeight="Bold"
@@ -243,86 +257,86 @@
                                             Background="#25FFFFFF"
                                             CornerRadius="8"
                                             Padding="10,8">
-                                        <TextBlock Text="Sauvegarder les réglages"
+                                        <TextBlock Text="{loc:Translate SaveSettings}"
                                                    FontSize="12"
                                                    Foreground="#E0FFFFFF"
                                                    HorizontalAlignment="Center"/>
                                     </Border>
                                     <TextBlock x:Name="SaveSettingsStatus"
-                                               Text="Fractale, position, qualité, itérations et GPU"
+                                               Text="{loc:Translate SaveSettingsHint}"
                                                FontSize="10"
                                                Foreground="#80FFFFFF"
                                                TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
-                        
-                        <!-- Ligne de séparation -->
+
+                        <!-- Separator -->
                         <Border Height="1" Background="#30FFFFFF" Margin="0,5"/>
-                        
-                        <!-- Raccourcis clavier -->
+
+                        <!-- Keyboard shortcuts -->
                         <StackPanel Spacing="8">
-                            <TextBlock Text="RACCOURCIS CLAVIER" 
-                                      FontSize="9" 
-                                      Foreground="#80FFFFFF" 
-                                      FontWeight="Bold" 
+                            <TextBlock Text="{loc:Translate KeyboardShortcuts}"
+                                      FontSize="9"
+                                      Foreground="#80FFFFFF"
+                                      FontWeight="Bold"
                                       LetterSpacing="1"
                                       Margin="4,0,0,4"/>
                             <Border Background="#15FFFFFF" CornerRadius="10" Padding="12">
                                 <StackPanel Spacing="6">
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="F1-F5" FontSize="12" Foreground="#64C8FF" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Changer fractale" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutChangeFractal}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="Q+1-5" FontSize="12" Foreground="#64C8FF" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Qualité" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutQuality}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="I+1-5" FontSize="12" Foreground="#64C8FF" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Itérations" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutIterations}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="+  /  −" FontSize="12" Foreground="#64C8FF" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Zoom / Dézoom" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutZoom}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
-                                    
+
                                     <Border Height="1" Background="#15FFFFFF" Margin="0,2"/>
-                                    
+
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="N" FontSize="12" Foreground="#FFAA00" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Régénérer" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutRegenerate}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="R" FontSize="12" Foreground="#FFAA00" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Réinitialiser" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutReset}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="C" FontSize="12" Foreground="#FFAA00" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Pause / Reprendre" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutPauseResume}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="X" FontSize="12" Foreground="#FF5555" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Annuler" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutCancel}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
-                                    
+
                                     <Border Height="1" Background="#15FFFFFF" Margin="0,2"/>
-                                    
+
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="Z  /  Y" FontSize="12" Foreground="#88FF88" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Undo / Redo" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutUndoRedo}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="S" FontSize="12" Foreground="#88FF88" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Exporter PNG" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutExportPng}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="H" FontSize="12" Foreground="#88FF88" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Masquer panel" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutHidePanel}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                     <Grid ColumnDefinitions="Auto,*">
                                         <TextBlock Grid.Column="0" Text="F11" FontSize="12" Foreground="#88FF88" FontWeight="SemiBold" Width="80"/>
-                                        <TextBlock Grid.Column="1" Text="Plein écran" FontSize="12" Foreground="#C0FFFFFF"/>
+                                        <TextBlock Grid.Column="1" Text="{loc:Translate ShortcutFullscreen}" FontSize="12" Foreground="#C0FFFFFF"/>
                                     </Grid>
                                 </StackPanel>
                             </Border>

@@ -20,7 +20,7 @@ namespace Fractals
 {
     public partial class FractalView : UserControl
     {
-        // Composants refactorisés
+        // Refactored components
         private readonly FractalLogger _logger;
         private readonly FractalHistory _history;
         private readonly FractalPresetManager _presetManager;
@@ -29,17 +29,17 @@ namespace Fractals
         private IReadOnlyList<GpuDeviceInfo> _gpuDevices = Array.Empty<GpuDeviceInfo>();
         private bool _gpuDevicesLogged;
 
-        // État actuel de la fractale
+        // Current fractal state
         private FractalType _currentFractalType = FractalType.Mandelbrot;
         private double _fractalCenterX = -0.5;
         private double _fractalCenterY;
         private double _fractalScale = 3.0;
-        
-        // Paramètres Julia
+
+        // Julia parameters
         private double _juliaConstantReal = -0.7;
         private double _juliaConstantImag = 0.27015;
 
-        // Vue et rendu
+        // View and rendering
         private double _viewZoom = 1.0;
         private double _viewOffsetX;
         private double _viewOffsetY;
@@ -48,43 +48,45 @@ namespace Fractals
         private bool _isPaused;
         private CancellationTokenSource? _generationCts;
         private readonly SemaphoreSlim _historySaveGate = new(1, 1);
-        
-        // Dimensions actuelles
+
+        // Current dimensions
         private int _currentImageWidth;
         private int _currentImageHeight;
         private int _maxIter = 300;
 
-        // État précédent pour annulation rapide (touche X)
+        // Previous state for quick cancel (X key)
         private WriteableBitmap? _previousBitmap;
         private FractalState? _previousState;
 
-        // Position de la souris
+        // Mouse position
         private Point _lastMousePosition;
         private long _lastCursorUpdateTicks;
 
-        // Statistiques de génération
+        // Generation statistics
         private double _generationSpeed;
         private TimeSpan _lastGenerationTime;
         private int _currentLine;
 
-        // État des touches Q et I
+        // Q and I key state
         private bool _qKeyPressed;
         private bool _iKeyPressed;
 
         public FractalView()
         {
+            _config = AppConfig.Instance;
+            Localization.Instance.SetLanguage(_config.UiLanguage);
             InitializeComponent();
             Focusable = true;
+            Localization.Instance.LanguageChanged += OnLanguageChanged;
 
-            // Initialiser les composants
-            _config = AppConfig.Instance;
+            // Initialize components
             if (Enum.TryParse<FractalType>(_config.DefaultFractal, true, out var defaultFractal))
                 _currentFractalType = defaultFractal;
             FractalColorizer.Configure(_config.ColorSaturation, _config.ColorValue, _config.HueMultiplier);
 
             _logger = new FractalLogger(_config.LoggingEnabled, _config.LogLevel, _config.LogRetentionDays);
-            _logger.Log("Application démarrée");
-            _logger.Log($"Fractale initiale : {_currentFractalType}");
+            _logger.Log(Localization.Get("LogAppStarted"));
+            _logger.Log(Localization.Format("LogInitialFractal", _currentFractalType));
 
             var saveButton = this.FindControl<Border>("SaveSettingsButton");
             if (saveButton != null)
@@ -94,12 +96,12 @@ namespace Fractals
             }
             else
             {
-                _logger.Log("Bouton de sauvegarde des réglages introuvable.", "WARNING");
+                _logger.Log(Localization.Get("LogSaveButtonMissing"), "WARNING");
             }
 
             _history = new FractalHistory(_config.GetHistoryDirectory(), maxStates: _config.MaxHistoryStates);
 
-            // Initialiser avec une résolution par défaut
+            // Start with a default resolution
             int screenWidth = 1920;
             int screenHeight = 1080;
             _presetManager = new FractalPresetManager(screenWidth, screenHeight, _config.QualityPresets, _config.IterationPresets);
@@ -107,9 +109,10 @@ namespace Fractals
             _presetManager.SetIterationIndex(_config.DefaultIterations);
             _panelManager = new FractalPanelManager(this);
             _panelManager.SetGpuDeviceSelectedHandler(OnGpuDeviceSelected);
+            _panelManager.SetLanguageSelectedHandler(OnLanguageSelected);
             GpuFractalRenderer.Shared.Configure(_config.GpuDeviceIndex, _config.GpuDeviceName);
-            _logger.Log($"Rendu configuré : backend={_config.RenderingBackend}, " +
-                        $"gpu_device={_config.GpuDeviceIndex}, gpu_device_name='{_config.GpuDeviceName}'");
+            _logger.Log(Localization.Format("LogRenderConfigured", _config.RenderingBackend,
+                _config.GpuDeviceIndex, _config.GpuDeviceName));
             ApplyUiConfig();
 
             if (!_config.ShowPanelOnStartup)
@@ -127,7 +130,7 @@ namespace Fractals
             {
                 this.Focus();
 
-                // Obtenir la résolution de l'écran
+                // Get the screen resolution
                 var window = this.VisualRoot as Window;
                 if (window != null)
                 {
@@ -136,16 +139,16 @@ namespace Fractals
                     {
                         screenWidth = screen.Bounds.Width;
                         screenHeight = screen.Bounds.Height;
-                        
-                        _logger.Log($"Résolution d'écran détectée: {screenWidth}x{screenHeight}");
-                        
+
+                        _logger.Log(Localization.Format("LogScreenResolution", screenWidth, screenHeight));
+
                         _presetManager.UpdateScreenResolution(screenWidth, screenHeight);
                         _currentImageWidth = _presetManager.CurrentQuality.Width;
                         _currentImageHeight = _presetManager.CurrentQuality.Height;
                     }
                 }
 
-                _logger.Log("Initialisation de la vue");
+                _logger.Log(Localization.Get("LogInitializingView"));
                 UpdateAllDisplays();
                 await GenerateFractalAsync(true);
                 _ = LoadGpuDevicesAsync();
@@ -159,8 +162,8 @@ namespace Fractals
         {
             _lastMousePosition = e.GetPosition(this);
 
-            // Les événements souris peuvent arriver à plusieurs kHz : on limite
-            // la mise à jour des TextBlocks à ~60 Hz.
+            // Mouse events can arrive at several kHz, so limit
+            // TextBlock updates to about 60 Hz.
             long now = Environment.TickCount64;
             if (now - _lastCursorUpdateTicks < 16)
                 return;
@@ -172,7 +175,7 @@ namespace Fractals
 
         private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
         {
-            // Gestion future des clics
+            // Future click handling
         }
 
         private async Task LoadGpuDevicesAsync()
@@ -183,7 +186,7 @@ namespace Fractals
             }
             catch (Exception ex)
             {
-                _logger.Log($"Énumération GPU impossible : {ex.Message}", "WARNING");
+                _logger.Log(Localization.Format("LogGpuEnumFailed", ex.Message), "WARNING");
                 _gpuDevices = Array.Empty<GpuDeviceInfo>();
             }
 
@@ -196,8 +199,8 @@ namespace Fractals
 
             _logger.Log(
                 updated
-                    ? $"Sélecteur GPU mis à jour ({_gpuDevices.Count} device(s))."
-                    : "Contrôle GpuDeviceList introuvable.",
+                    ? Localization.Format("LogGpuSelectorUpdated", _gpuDevices.Count)
+                    : Localization.Get("LogGpuListMissing"),
                 updated ? "INFO" : "WARNING");
 
             if (!_gpuDevicesLogged)
@@ -215,14 +218,14 @@ namespace Fractals
                     _config.RenderingBackend = "cpu";
                     _config.GpuDeviceIndex = -1;
                     _config.GpuDeviceName = "";
-                    _logger.Log("Backend de rendu : CPU (FP64)");
+                    _logger.Log(Localization.Get("LogGpuBackendCpu"));
                     break;
 
                 case -1:
                     _config.RenderingBackend = "auto";
                     _config.GpuDeviceIndex = -1;
                     _config.GpuDeviceName = "";
-                    _logger.Log("Backend de rendu : auto (GPU le plus rapide)");
+                    _logger.Log(Localization.Get("LogGpuBackendAuto"));
                     break;
 
                 default:
@@ -230,7 +233,8 @@ namespace Fractals
                     _config.GpuDeviceIndex = selection;
                     _config.GpuDeviceName = "";
                     var device = _gpuDevices.FirstOrDefault(d => d.Index == selection);
-                    _logger.Log($"Backend de rendu : GPU [{selection}] {device?.DisplayName ?? "inconnu"}");
+                    _logger.Log(Localization.Format("LogGpuBackendDevice", selection,
+                        device?.DisplayName ?? Localization.Get("LogUnknown")));
                     break;
             }
 
@@ -246,6 +250,7 @@ namespace Fractals
 
         private void OnSaveSettingsPressed(object? sender, PointerPressedEventArgs e)
         {
+            _config.UiLanguage = Localization.Instance.RequestedLanguage;
             bool saved = _config.SaveRuntimeSettings(
                 _presetManager.CurrentQualityIndex,
                 _presetManager.CurrentIterationIndex,
@@ -256,8 +261,21 @@ namespace Fractals
 
             _panelManager.ShowSettingsSaved(saved);
             _logger.Log(
-                saved ? "Réglages sauvegardés dans config.toml." : "Échec de la sauvegarde des réglages.",
+                saved ? Localization.Get("SettingsSaved") : Localization.Get("SettingsSaveFailed"),
                 saved ? "INFO" : "ERROR");
+        }
+
+        private void OnLanguageSelected(string code)
+        {
+            _config.UiLanguage = Localization.NormalizeLanguage(code);
+            Localization.Instance.SetLanguage(_config.UiLanguage);
+        }
+
+        private void OnLanguageChanged(object? sender, EventArgs e)
+        {
+            _config.UiLanguage = Localization.Instance.RequestedLanguage;
+            _panelManager.ResetSaveSettingsStatus();
+            UpdateAllDisplays();
         }
 
         private void ApplyUiConfig()
@@ -287,6 +305,7 @@ namespace Fractals
             _panelManager.UpdateCenterDisplay(_fractalCenterX, _fractalCenterY);
             _panelManager.UpdateQualityDisplay(_presetManager.QualityPresets, _presetManager.CurrentQualityIndex);
             _panelManager.UpdateIterationDisplay(_presetManager.IterationPresets, _presetManager.CurrentIterationIndex);
+            _panelManager.UpdateLanguageDisplay(Localization.Instance.RequestedLanguage);
             UpdateGenerationDisplay();
         }
 
@@ -294,7 +313,7 @@ namespace Fractals
         {
             var quality = _presetManager.CurrentQuality;
             var iteration = _presetManager.CurrentIteration;
-            
+
             _panelManager.UpdateGenerationDisplay(
                 _isGenerating, _isPaused, _generationSpeed,
                 _currentLine, _currentImageHeight, _lastGenerationTime,
@@ -320,26 +339,25 @@ namespace Fractals
             double offsetX = _fractalCenterX - (_fractalScale * width / height) / 2;
             double offsetY = _fractalCenterY - _fractalScale / 2;
 
-            // Coordonnées réelles de chaque colonne, calculées une seule fois par image.
+            // Real coordinate of each column, computed once per frame.
             var xCoords = new double[width];
             for (int px = 0; px < width; px++)
                 xCoords[px] = offsetX + px * scale;
 
-            _logger.Log($"Génération - Résolution: {width}x{height}, " +
-                        $"Itérations: {maxIter}, Centre: ({_fractalCenterX:F8}, {_fractalCenterY:F8}), " +
-                        $"Échelle: {_fractalScale:E2}");
+            _logger.Log(Localization.Format("LogGenerationStart", width, height, maxIter,
+                _fractalCenterX, _fractalCenterY, _fractalScale));
 
             _isGenerating = true;
             _isPaused = false;
             _currentLine = 0;
 
-            // Sauvegarder l'état actuel AVANT de générer
+            // Save the current state BEFORE generating
             if (_bitmap != null)
             {
                 SaveCurrentState();
             }
 
-            // Réinitialiser la vue
+            // Reset the view
             _viewZoom = 1.0;
             _viewOffsetX = 0.0;
             _viewOffsetY = 0.0;
@@ -408,15 +426,17 @@ namespace Fractals
 
                     await SaveStateToHistoryAsync();
 
-                    _logger.Log($"Génération GPU ({GpuFractalRenderer.Shared.DeviceBackend} - {GpuFractalRenderer.Shared.DeviceName}) - " +
-                                $"Durée: {_lastGenerationTime.TotalSeconds:F2}s, " +
-                                $"Vitesse: {_generationSpeed:F1} lignes/s");
+                    _logger.Log(Localization.Format("LogGenerationGpu",
+                        GpuFractalRenderer.Shared.DeviceBackend ?? "",
+                        GpuFractalRenderer.Shared.DeviceName ?? "",
+                        _lastGenerationTime.TotalSeconds,
+                        _generationSpeed));
                     return;
                 }
 
                 if (!string.IsNullOrEmpty(gpuError))
                 {
-                    _logger.Log($"Rendu GPU indisponible, repli CPU : {gpuError}", "WARNING");
+                    _logger.Log(Localization.Format("LogGpuFallback", gpuError), "WARNING");
                 }
             }
 
@@ -429,7 +449,7 @@ namespace Fractals
             {
                 for (int bandStart = 0; bandStart < height; bandStart += bandHeight)
                 {
-                    // Gestion de la pause
+                    // Pause handling
                     while (_isPaused && !token.IsCancellationRequested)
                     {
                         UpdateGenerationDisplay();
@@ -440,7 +460,7 @@ namespace Fractals
                     int yStart = bandStart;
                     int yEnd = Math.Min(bandStart + bandHeight, height);
 
-                    // Calcul parallèle hors du thread UI
+                    // Parallel computation off the UI thread
                     await Task.Run(
                         () => ComputeBand(bandBuffer, xCoords, width, yStart, yEnd, scale, offsetY,
                                           fractalType, maxIter, juliaReal, juliaImag, token),
@@ -448,7 +468,7 @@ namespace Fractals
 
                     token.ThrowIfCancellationRequested();
 
-                    // Copie vers le bitmap sur le thread UI
+                    // Copy to the bitmap on the UI thread
                     CopyBandToBitmap(bitmap, bandBuffer, width, yStart, yEnd);
 
                     _currentLine = yEnd;
@@ -483,11 +503,12 @@ namespace Fractals
             _isPaused = false;
             UpdateGenerationDisplay();
 
-            // Sauvegarder dans l'historique
+            // Save to history
             await SaveStateToHistoryAsync();
 
-            _logger.Log($"Génération terminée - Durée: {_lastGenerationTime.TotalSeconds:F2}s, " +
-                        $"Vitesse: {height / _lastGenerationTime.TotalSeconds:F1} lignes/s");
+            _logger.Log(Localization.Format("LogGenerationDone",
+                _lastGenerationTime.TotalSeconds,
+                height / _lastGenerationTime.TotalSeconds));
         }
 
         private bool ShouldUseGpu(FractalType fractalType, double scale)
@@ -603,8 +624,8 @@ namespace Fractals
                     if (isMandelbrot)
                         active &= outsideMask;
 
-                    // Mémorise z pour les points qui viennent de s'échapper
-                    // (une seule fois, pas à chaque itération suivante).
+                    // Remember z for points that just escaped
+                    // (once only, not on every following iteration).
                     var justEscaped = previousActive & SN.Vector.OnesComplement(active);
                     lastX = SN.Vector.ConditionalSelect(justEscaped, vx, lastX);
                     lastY = SN.Vector.ConditionalSelect(justEscaped, vy, lastY);
@@ -633,7 +654,7 @@ namespace Fractals
                 }
             }
 
-            // Reste de la ligne (largeur non multiple de Vec.Count).
+            // Remainder of the row (width not a multiple of Vec.Count).
             for (; px < width; px++)
             {
                 int iter = FractalCalculator.Calculate(
@@ -705,7 +726,7 @@ namespace Fractals
         {
             base.OnKeyDown(e);
 
-            // Suivre l'état des touches Q et I
+            // Track the Q and I key state
             if (e.Key == Key.Q)
             {
                 _qKeyPressed = true;
@@ -717,11 +738,11 @@ namespace Fractals
                 return;
             }
 
-            // Gérer C et X même pendant la génération
+            // Handle C and X even while generating
             if (e.Key == Key.C && _isGenerating)
             {
                 _isPaused = !_isPaused;
-                _logger.Log(_isPaused ? "Pause" : "Reprise");
+                _logger.Log(_isPaused ? Localization.Get("LogPause") : Localization.Get("LogResume"));
                 UpdateGenerationDisplay();
                 return;
             }
@@ -736,7 +757,7 @@ namespace Fractals
 
             switch (e.Key)
             {
-                // Historique
+                // History
                 case Key.Z:
                     await PerformUndo();
                     return;
@@ -744,7 +765,7 @@ namespace Fractals
                     await PerformRedo();
                     return;
 
-                // Fractales F1-F5
+                // Fractals F1-F5
                 case Key.F1:
                     ChangeFractal(FractalType.Mandelbrot, -0.5, 0.0);
                     return;
@@ -761,7 +782,7 @@ namespace Fractals
                     ChangeFractal(FractalType.Newton, 0.0, 0.0);
                     return;
 
-                // Résolution Q + 1-5
+                // Quality Q + 1-5
                 case Key.D1:
                 case Key.D2:
                 case Key.D3:
@@ -774,42 +795,44 @@ namespace Fractals
                 case Key.NumPad5:
                     if (_qKeyPressed)
                     {
-                        // Q + chiffre = changement de résolution
+                        // Q + digit = change quality
                         int qIndex = e.Key >= Key.D1 && e.Key <= Key.D5 ? e.Key - Key.D1 : e.Key - Key.NumPad1;
                         if (_presetManager.SetQualityIndex(qIndex))
                         {
                             var preset = _presetManager.CurrentQuality;
                             _currentImageWidth = preset.Width;
                             _currentImageHeight = preset.Height;
-                            _logger.Log(string.Format("Résolution: {0} ({1}x{2})", preset.Name, preset.Width, preset.Height));
+                            _logger.Log(Localization.Format("LogResolution",
+                                Localization.TranslatePresetName(preset.Name), preset.Width, preset.Height));
                             _panelManager.UpdateQualityDisplay(_presetManager.QualityPresets, qIndex);
                             _ = GenerateFractalAsync(true);
                         }
                     }
                     else if (_iKeyPressed)
                     {
-                        // I + chiffre = changement d'itérations
+                        // I + digit = change iterations
                         int iIndex = e.Key >= Key.D1 && e.Key <= Key.D5 ? e.Key - Key.D1 : e.Key - Key.NumPad1;
                         if (_presetManager.SetIterationIndex(iIndex))
                         {
                             var preset = _presetManager.CurrentIteration;
                             _maxIter = preset.MaxIterations;
-                            _logger.Log($"Itérations: {preset.Name} ({preset.MaxIterations})");
+                            _logger.Log(Localization.Format("LogIterations",
+                                Localization.TranslatePresetName(preset.Name), preset.MaxIterations));
                             _panelManager.UpdateIterationDisplay(_presetManager.IterationPresets, iIndex);
                             _ = GenerateFractalAsync(true);
                         }
                     }
                     return;
 
-                // Autres commandes
+                // Other commands
                 case Key.F11:
                     var window = this.VisualRoot as Window;
                     if (window != null)
                     {
-                        var newState = window.WindowState == WindowState.FullScreen 
-                            ? WindowState.Normal 
+                        var newState = window.WindowState == WindowState.FullScreen
+                            ? WindowState.Normal
                             : WindowState.FullScreen;
-                        _logger.Log($"Plein écran: {newState}");
+                        _logger.Log(Localization.Format("LogFullscreen", newState));
                         window.WindowState = newState;
                     }
                     return;
@@ -822,7 +845,7 @@ namespace Fractals
                     return;
 
                 case Key.R:
-                    _logger.Log("Réinitialisation");
+                    _logger.Log(Localization.Get("LogReset"));
                     _fractalCenterX = -0.5;
                     _fractalCenterY = 0.0;
                     _fractalScale = 3.0;
@@ -830,25 +853,25 @@ namespace Fractals
                     return;
 
                 case Key.N:
-                    _logger.Log("Régénération manuelle");
+                    _logger.Log(Localization.Get("LogRegenerate"));
                     _ = GenerateFractalAsync(true);
                     return;
 
                 case Key.Add:
                 case Key.OemPlus:
-                    _logger.Log("Zoom in (x3)");
+                    _logger.Log(Localization.Get("LogZoomIn"));
                     RegenerateAtMousePosition(true);
                     return;
 
                 case Key.Subtract:
                 case Key.OemMinus:
-                    _logger.Log("Zoom out (/3)");
+                    _logger.Log(Localization.Get("LogZoomOut"));
                     RegenerateAtMousePosition(false);
                     return;
 
                 case Key.H:
                     bool visible = _panelManager.TogglePanelVisibility();
-                    _logger.Log($"Panneau {(visible ? "affiché" : "masqué")}");
+                    _logger.Log(visible ? Localization.Get("LogPanelShown") : Localization.Get("LogPanelHidden"));
                     return;
             }
         }
@@ -857,7 +880,7 @@ namespace Fractals
         {
             base.OnKeyUp(e);
 
-            // Réinitialiser l'état des touches Q et I
+            // Reset the Q and I key state
             if (e.Key == Key.Q)
             {
                 _qKeyPressed = false;
@@ -874,7 +897,7 @@ namespace Fractals
             _fractalCenterX = centerX;
             _fractalCenterY = centerY;
             _fractalScale = 3.0;
-            _logger.Log($"Fractale: {type}");
+            _logger.Log(Localization.Format("LogFractal", type));
             _ = GenerateFractalAsync(true);
         }
 
@@ -886,11 +909,11 @@ namespace Fractals
 
             if (_previousBitmap != null && _previousState != null)
             {
-                _logger.Log("Annulation et restauration");
-                
+                _logger.Log(Localization.Get("LogCancelRestore"));
+
                 _bitmap = _previousBitmap;
-                
-                // Restaurer l'état complet
+
+                // Restore the full state
                 _fractalCenterX = _previousState.FractalCenterX;
                 _fractalCenterY = _previousState.FractalCenterY;
                 _fractalScale = _previousState.FractalScale;
@@ -904,7 +927,7 @@ namespace Fractals
                 _viewZoom = _previousState.ViewZoom;
                 _viewOffsetX = _previousState.ViewOffsetX;
                 _viewOffsetY = _previousState.ViewOffsetY;
-                
+
                 _presetManager.SetQualityIndex(_previousState.QualityIndex);
                 _presetManager.SetIterationIndex(_previousState.IterationIndex);
 
@@ -913,9 +936,9 @@ namespace Fractals
             }
             else
             {
-                // Première génération annulée - afficher un fond noir
-                _logger.Log("Annulation de la première génération - affichage fond noir");
-                
+                // First render cancelled - show a black background
+                _logger.Log(Localization.Get("LogCancelFirst"));
+
                 _bitmap = new WriteableBitmap(
                     new PixelSize(_currentImageWidth, _currentImageHeight),
                     new Vector(96, 96),
@@ -923,7 +946,7 @@ namespace Fractals
                     Avalonia.Platform.AlphaFormat.Opaque
                 );
 
-                // Remplir avec du noir
+                // Fill with black
                 using (var lockedBitmap = _bitmap.Lock())
                 {
                     unsafe
@@ -932,7 +955,7 @@ namespace Fractals
                         int totalPixels = _currentImageWidth * _currentImageHeight;
                         for (int i = 0; i < totalPixels; i++)
                         {
-                            ptr[i] = 0xFF000000; // Noir opaque (ARGB)
+                            ptr[i] = 0xFF000000; // Opaque black (ARGB)
                         }
                     }
                 }
@@ -997,11 +1020,11 @@ namespace Fractals
             try
             {
                 await Task.Run(() => _history.AddState(state, bitmap));
-                _logger.Log($"État sauvegardé (historique: {_history.Count})");
+                _logger.Log(Localization.Format("LogStateSaved", _history.Count));
             }
             catch (Exception ex)
             {
-                _logger.LogError("Erreur sauvegarde historique", ex);
+                _logger.LogError(Localization.Get("LogHistorySaveError"), ex);
             }
             finally
             {
@@ -1015,7 +1038,7 @@ namespace Fractals
             if (state != null)
             {
                 await LoadState(state);
-                _logger.Log($"Undo: {_history.CurrentIndex + 1}/{_history.Count}");
+                _logger.Log(Localization.Format("LogUndo", _history.CurrentIndex + 1, _history.Count));
             }
         }
 
@@ -1025,7 +1048,7 @@ namespace Fractals
             if (state != null)
             {
                 await LoadState(state);
-                _logger.Log($"Redo: {_history.CurrentIndex + 1}/{_history.Count}");
+                _logger.Log(Localization.Format("LogRedo", _history.CurrentIndex + 1, _history.Count));
             }
         }
 
@@ -1122,12 +1145,12 @@ namespace Fractals
 
             var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Enregistrer l'image",
+                Title = Localization.Get("SaveImageTitle"),
                 SuggestedFileName = $"fractal_{DateTime.Now:yyyyMMdd_HHmmss}_{_currentImageWidth}x{_currentImageHeight}.png",
                 FileTypeChoices = new[]
                 {
-                    new FilePickerFileType("Images PNG") { Patterns = new[] { "*.png" } },
-                    new FilePickerFileType("Tous les fichiers") { Patterns = new[] { "*.*" } }
+                    new FilePickerFileType(Localization.Get("PngImages")) { Patterns = new[] { "*.png" } },
+                    new FilePickerFileType(Localization.Get("AllFiles")) { Patterns = new[] { "*.*" } }
                 },
                 DefaultExtension = "png"
             });
@@ -1136,14 +1159,14 @@ namespace Fractals
             {
                 try
                 {
-                    _logger.Log($"Export: {file.Name}");
+                    _logger.Log(Localization.Format("LogExport", file.Name));
                     await using var stream = await file.OpenWriteAsync();
                     bitmap.Save(stream);
-                    _logger.Log("Export réussi");
+                    _logger.Log(Localization.Get("LogExportSuccess"));
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError("Erreur export", ex);
+                    _logger.LogError(Localization.Get("LogExportError"), ex);
                 }
             }
         }

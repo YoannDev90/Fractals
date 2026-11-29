@@ -7,7 +7,7 @@ using Avalonia.Media;
 namespace Fractals
 {
     /// <summary>
-    /// Gestion de l'affichage du panneau d'informations
+    /// Manages the information panel display
     /// </summary>
     public class FractalPanelManager
     {
@@ -19,6 +19,7 @@ namespace Fractals
         private readonly UserControl _view;
         private readonly Dictionary<string, Control> _controls = new();
         private Action<int>? _gpuDeviceSelected;
+        private Action<string>? _languageSelected;
 
         public FractalPanelManager(UserControl view)
         {
@@ -26,7 +27,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Enregistre le callback du sélecteur de device GPU.
+        /// Registers the GPU device selector callback.
         /// </summary>
         public void SetGpuDeviceSelectedHandler(Action<int> handler)
         {
@@ -34,7 +35,15 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Applique la couleur de surbrillance configurée.
+        /// Registers the language selector callback.
+        /// </summary>
+        public void SetLanguageSelectedHandler(Action<string> handler)
+        {
+            _languageSelected = handler;
+        }
+
+        /// <summary>
+        /// Applies the configured highlight color.
         /// </summary>
         public void ConfigureHighlight(Color color)
         {
@@ -42,7 +51,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Résout un contrôle par son nom et mémorise le résultat.
+        /// Resolves a control by name and caches the result.
         /// </summary>
         private T? Find<T>(string name) where T : Control
         {
@@ -56,30 +65,21 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Met à jour l'affichage du type de fractale
+        /// Updates the fractal type display
         /// </summary>
         public void UpdateFractalTypeDisplay(FractalType currentType)
         {
             var fractalTypeText = Find<TextBlock>("FractalTypeText");
             if (fractalTypeText != null)
             {
-                string displayName = currentType switch
-                {
-                    FractalType.Mandelbrot => "Mandelbrot",
-                    FractalType.Julia => "Julia Set",
-                    FractalType.BurningShip => "Burning Ship",
-                    FractalType.Tricorn => "Tricorn",
-                    FractalType.Newton => "Newton Fractal",
-                    _ => "Fractale"
-                };
-                fractalTypeText.Text = displayName;
+                fractalTypeText.Text = Localization.TranslateFractalName(currentType);
             }
 
             UpdateFractalListDisplay(currentType);
         }
 
         /// <summary>
-        /// Met à jour la liste des fractales disponibles
+        /// Updates the available fractal list
         /// </summary>
         private void UpdateFractalListDisplay(FractalType currentType)
         {
@@ -90,20 +90,21 @@ namespace Fractals
 
             var fractals = new[]
             {
-                (FractalType.Mandelbrot, "F1. Mandelbrot"),
-                (FractalType.Julia, "F2. Julia Set"),
-                (FractalType.BurningShip, "F3. Burning Ship"),
-                (FractalType.Tricorn, "F4. Tricorn"),
-                (FractalType.Newton, "F5. Newton Fractal")
+                FractalType.Mandelbrot,
+                FractalType.Julia,
+                FractalType.BurningShip,
+                FractalType.Tricorn,
+                FractalType.Newton
             };
 
-            foreach (var (type, label) in fractals)
+            for (int i = 0; i < fractals.Length; i++)
             {
+                var type = fractals[i];
                 bool isSelected = type == currentType;
 
                 var textBlock = new TextBlock
                 {
-                    Text = label,
+                    Text = $"F{i + 1}. {Localization.TranslateFractalName(type)}",
                     FontSize = 15,
                     Foreground = isSelected ? _selectedBrush : UnselectedBrush,
                     FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal
@@ -114,7 +115,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Met à jour l'affichage du zoom
+        /// Updates the zoom display
         /// </summary>
         public void UpdateZoomDisplay(double viewZoom, double fractalScale)
         {
@@ -127,7 +128,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Met à jour l'affichage du centre
+        /// Updates the center display
         /// </summary>
         public void UpdateCenterDisplay(double centerX, double centerY)
         {
@@ -141,7 +142,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Met à jour l'affichage du curseur
+        /// Updates the cursor display
         /// </summary>
         public void UpdateCursorDisplay(double mouseX, double mouseY)
         {
@@ -155,7 +156,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Met à jour l'affichage de la résolution
+        /// Updates the quality display
         /// </summary>
         public void UpdateQualityDisplay(List<QualityPreset> presets, int currentIndex)
         {
@@ -171,7 +172,8 @@ namespace Fractals
 
                 var textBlock = new TextBlock
                 {
-                    Text = string.Format("Q{0}. {1} ({2}x{3})", i + 1, preset.Name, preset.Width, preset.Height),
+                    Text = Localization.Format("QualityItem", i + 1,
+                        Localization.TranslatePresetName(preset.Name), preset.Width, preset.Height),
                     FontSize = 15,
                     Foreground = isSelected ? _selectedBrush : UnselectedBrush,
                     FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal
@@ -182,7 +184,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Met à jour l'affichage des itérations
+        /// Updates the iteration display
         /// </summary>
         public void UpdateIterationDisplay(List<IterationPreset> presets, int currentIndex)
         {
@@ -198,7 +200,8 @@ namespace Fractals
 
                 var textBlock = new TextBlock
                 {
-                    Text = $"I{i + 1}. {preset.Name} ({preset.MaxIterations})",
+                    Text = Localization.Format("IterationItem", i + 1,
+                        Localization.TranslatePresetName(preset.Name), preset.MaxIterations),
                     FontSize = 15,
                     Foreground = isSelected ? _selectedBrush : UnselectedBrush,
                     FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal
@@ -209,8 +212,8 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Met à jour le sélecteur de device GPU.
-        /// -1 = auto, -2 = CPU, >= 0 = index du device.
+        /// Updates the GPU device selector.
+        /// -1 = auto, -2 = CPU, >= 0 = device index.
         /// </summary>
         public bool UpdateGpuDeviceDisplay(
             IReadOnlyList<GpuDeviceInfo> devices,
@@ -251,8 +254,8 @@ namespace Fractals
 
             bool autoSelected = !cpuSelected && matchedIndex < 0;
 
-            AddGpuItem(list, "Auto (GPU le plus rapide)", -1, autoSelected);
-            AddGpuItem(list, "CPU (FP64)", -2, cpuSelected);
+            AddGpuItem(list, Localization.Get("GpuAuto"), -1, autoSelected);
+            AddGpuItem(list, Localization.Get("GpuCpu"), -2, cpuSelected);
 
             foreach (var device in devices)
             {
@@ -267,7 +270,7 @@ namespace Fractals
             {
                 list.Children.Add(new TextBlock
                 {
-                    Text = "Aucun GPU OpenCL/CUDA détecté",
+                    Text = Localization.Get("GpuNone"),
                     FontSize = 13,
                     Foreground = UnselectedBrush,
                     FontStyle = FontStyle.Italic,
@@ -279,7 +282,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Affiche le résultat de la sauvegarde des réglages.
+        /// Shows the result of saving the settings.
         /// </summary>
         public void ShowSettingsSaved(bool success)
         {
@@ -287,9 +290,46 @@ namespace Fractals
             if (status == null) return;
 
             status.Text = success
-                ? "Réglages sauvegardés dans config.toml."
-                : "Échec de la sauvegarde (config.toml en lecture seule ?).";
+                ? Localization.Get("SettingsSaved")
+                : Localization.Get("SettingsSaveFailed");
             status.Foreground = success ? CompletedBrush : PausedBrush;
+        }
+
+        public void ResetSaveSettingsStatus()
+        {
+            var status = Find<TextBlock>("SaveSettingsStatus");
+            if (status == null) return;
+
+            status.Text = Localization.Get("SaveSettingsHint");
+            status.Foreground = UnselectedBrush;
+        }
+
+        /// <summary>
+        /// Rebuilds the language selector.
+        /// </summary>
+        public void UpdateLanguageDisplay(string requestedLanguage)
+        {
+            var list = Find<StackPanel>("LanguageList");
+            if (list == null) return;
+
+            list.Children.Clear();
+
+            foreach (var option in Localization.Instance.AvailableLanguages)
+            {
+                bool isSelected = option.Code == requestedLanguage;
+                var textBlock = new TextBlock
+                {
+                    Text = Localization.Get(option.DisplayKey),
+                    FontSize = 14,
+                    Foreground = isSelected ? _selectedBrush : UnselectedBrush,
+                    FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal,
+                    Cursor = new Cursor(StandardCursorType.Hand)
+                };
+
+                string code = option.Code;
+                textBlock.PointerPressed += (_, _) => _languageSelected?.Invoke(code);
+                list.Children.Add(textBlock);
+            }
         }
 
         private void AddGpuItem(StackPanel list, string label, int selection, bool isSelected)
@@ -309,7 +349,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Met à jour l'affichage de la génération
+        /// Updates the generation display
         /// </summary>
         public void UpdateGenerationDisplay(bool isGenerating, bool isPaused, double speed,
             int currentLine, int totalLines, System.TimeSpan lastTime, string qualityName, string iterationName)
@@ -320,52 +360,58 @@ namespace Fractals
 
             if (isGenerating)
             {
-                // Statut : En cours ou En pause
+                // Status: rendering or paused
                 if (statusText != null)
                 {
-                    statusText.Text = isPaused ? "En pause" : "En cours";
+                    statusText.Text = isPaused
+                        ? Localization.Get("StatusPaused")
+                        : Localization.Get("StatusGenerating");
                     statusText.Foreground = isPaused ? PausedBrush : _selectedBrush;
                 }
 
-                // Vitesse
+                // Speed
                 if (speedText != null)
                 {
                     if (speed > 0 && !isPaused)
-                        speedText.Text = $"{speed:F1} l/s";
+                        speedText.Text = Localization.Format("SpeedValue", speed);
                     else
-                        speedText.Text = isPaused ? "En pause" : "Calcul...";
+                        speedText.Text = isPaused
+                            ? Localization.Get("SpeedPaused")
+                            : Localization.Get("Calculating");
                 }
 
-                // Temps restant
+                // Remaining time
                 if (timeRemainingText != null && speed > 0 && currentLine > 0 && !isPaused)
                 {
                     int remainingLines = totalLines - currentLine;
                     double secondsRemaining = remainingLines / speed;
 
                     if (secondsRemaining < 60)
-                        timeRemainingText.Text = $"{secondsRemaining:F0}s";
+                        timeRemainingText.Text = Localization.Format("TimeValueSeconds", secondsRemaining);
                     else if (secondsRemaining < 3600)
-                        timeRemainingText.Text = $"{secondsRemaining / 60:F1}min";
+                        timeRemainingText.Text = Localization.Format("TimeValueMinutes", secondsRemaining / 60);
                     else
-                        timeRemainingText.Text = $"{secondsRemaining / 3600:F1}h";
+                        timeRemainingText.Text = Localization.Format("TimeValueHours", secondsRemaining / 3600);
                 }
                 else if (timeRemainingText != null)
                 {
-                    timeRemainingText.Text = isPaused ? "Pause" : "Calcul...";
+                    timeRemainingText.Text = isPaused
+                        ? Localization.Get("TimePause")
+                        : Localization.Get("Calculating");
                 }
             }
             else
             {
-                // Génération terminée
+                // Rendering finished
                 if (statusText != null)
                 {
-                    statusText.Text = "Terminé";
+                    statusText.Text = Localization.Get("StatusDone");
                     statusText.Foreground = CompletedBrush;
                 }
 
                 if (speedText != null)
                 {
-                    speedText.Text = $"{qualityName}";
+                    speedText.Text = Localization.TranslatePresetName(qualityName);
                 }
 
                 if (timeRemainingText != null)
@@ -373,13 +419,13 @@ namespace Fractals
                     if (lastTime.TotalSeconds > 0)
                         timeRemainingText.Text = $"{lastTime.TotalSeconds:F2}s";
                     else
-                        timeRemainingText.Text = "--";
+                        timeRemainingText.Text = Localization.Get("TimePlaceholder");
                 }
             }
         }
 
         /// <summary>
-        /// Bascule la visibilité du panneau
+        /// Toggles panel visibility
         /// </summary>
         public bool TogglePanelVisibility()
         {

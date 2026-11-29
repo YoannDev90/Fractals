@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Fractals
 {
     /// <summary>
-    /// Gestion des préréglages de qualité et d'itérations
+    /// Manages quality and iteration presets
     /// </summary>
     public class FractalPresetManager
     {

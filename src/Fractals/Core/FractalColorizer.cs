@@ -4,7 +4,7 @@ using System;
 namespace Fractals
 {
     /// <summary>
-    /// Gestion des couleurs pour le rendu des fractales
+    /// Color management for fractal rendering
     /// </summary>
     public static class FractalColorizer
     {
@@ -21,12 +21,12 @@ namespace Fractals
         public static double HueMultiplier => _hueMultiplier;
 
         /// <summary>
-        /// Copie de la palette courante, utilisée par le rendu GPU.
+        /// Copy of the current palette, used by GPU rendering.
         /// </summary>
         public static uint[] GetPalette() => (uint[])_palette.Clone();
 
         /// <summary>
-        /// Configure la palette de couleurs (saturation, valeur, cycles de teinte).
+        /// Configures the color palette (saturation, value, hue cycles).
         /// </summary>
         public static void Configure(double saturation, double value, double hueMultiplier)
         {
@@ -48,7 +48,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Calcule la couleur ARGB (0xAARRGGBB) d'un pixel.
+        /// Computes the ARGB color (0xAARRGGBB) of a pixel.
         /// </summary>
         public static uint GetArgb(int iter, int maxIter, double lastX, double lastY)
         {
@@ -74,8 +74,8 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Couleur spécifique à la fractale de Newton : teinte selon la racine
-        /// atteinte (z³ = 1) et luminosité selon la vitesse de convergence.
+        /// Newton-specific color: hue follows the reached root
+        /// (z³ = 1) and brightness follows the convergence speed.
         /// </summary>
         public static uint GetNewtonArgb(int iter, int maxIter, double lastX, double lastY)
         {
@@ -95,7 +95,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Calcule la couleur d'un pixel (compatibilité).
+        /// Computes a pixel color (compatibility helper).
         /// </summary>
         public static Color GetColor(int iter, int maxIter, double lastX, double lastY)
         {
@@ -139,7 +139,7 @@ namespace Fractals
             => 0xFF000000u | ((uint)r << 16) | ((uint)g << 8) | b;
 
         /// <summary>
-        /// Convertit une couleur HSV en RGB
+        /// Converts an HSV color to RGB
         /// </summary>
         private static Color HsvToColor(double h, double s, double v)
         {

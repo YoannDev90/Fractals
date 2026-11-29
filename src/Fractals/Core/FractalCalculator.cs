@@ -3,12 +3,12 @@ using System;
 namespace Fractals
 {
     /// <summary>
-    /// Calculs mathématiques pour les différentes fractales
+    /// Mathematical calculations for the supported fractals
     /// </summary>
     public static class FractalCalculator
     {
         /// <summary>
-        /// Calcule la fractale selon le type sélectionné
+        /// Computes the fractal for the selected type
         /// </summary>
         public static int Calculate(FractalType type, double x0, double y0, int maxIter,
             double juliaReal, double juliaImag, out double lastX, out double lastY)
@@ -69,7 +69,7 @@ namespace Fractals
         }
 
         /// <summary>
-        /// Julia Set: z = z² + c (avec c constant)
+        /// Julia set: z = z² + c (with constant c)
         /// </summary>
         private static int CalculateJulia(double x0, double y0, int maxIter,
             double juliaReal, double juliaImag, out double lastX, out double lastY)
@@ -132,7 +132,7 @@ namespace Fractals
                     break;
 
                 double xtemp = x2 - y2 + x0;
-                y = -2.0 * x * y + y0; // Conjugué
+                y = -2.0 * x * y + y0; // Conjugate
                 x = xtemp;
                 iter++;
             }
@@ -147,7 +147,7 @@ namespace Fractals
         private static int CalculateNewton(double x0, double y0, int maxIter, out double lastX, out double lastY)
         {
             const double convergenceTolerance = 1e-10;
-            // denom vaut |3z²|² ; ce seuil correspond à |3z²| < 1e-12.
+            // denom is |3z²|²; this threshold corresponds to |3z²| < 1e-12.
             const double singularDenominator = 1e-24;
 
             double x = x0, y = y0;
@@ -155,22 +155,22 @@ namespace Fractals
 
             while (iter < maxIter)
             {
-                // z²
+                // z squared
                 double x2 = x * x - y * y;
                 double y2 = 2 * x * y;
 
-                // z³ - 1
+                // z cubed - 1
                 double x3 = x2 * x - y2 * y - 1;
                 double y3 = x2 * y + y2 * x;
 
-                // 3z²
+                // 3z squared
                 double denomX = 3 * x2;
                 double denomY = 3 * y2;
 
                 double denom = denomX * denomX + denomY * denomY;
                 if (denom < singularDenominator) break;
 
-                // (z³ - 1) / (3z²)
+                // (z cubed - 1) / (3z squared)
                 double divX = (x3 * denomX + y3 * denomY) / denom;
                 double divY = (y3 * denomX - x3 * denomY) / denom;
 
