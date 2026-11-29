@@ -58,4 +58,57 @@ public class AppConfigTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void Config_SavesRuntimeSettingsAndPreservesComments()
+    {
+        string path = Path.GetTempFileName();
+        File.WriteAllText(path, """
+            [general]
+            # commentaire à conserver
+            default_quality = 1
+            default_iterations = 1
+
+            [fractale]
+            default_type = "Mandelbrot"
+            initial_center_x = -0.5
+            initial_center_y = 0.0
+            initial_scale = 3.0
+
+            [rendering]
+            backend = "auto"
+            gpu_device = -1
+            gpu_device_name = ""
+            """);
+
+        try
+        {
+            var config = AppConfig.Load(path);
+            config.RenderingBackend = "gpu";
+            config.GpuDeviceIndex = 2;
+            config.GpuDeviceName = "gfx1030";
+
+            bool saved = config.SaveRuntimeSettings(
+                3, 4, FractalType.Julia, -0.8, 0.156, 0.01, path);
+
+            Assert.True(saved);
+            Assert.Contains("# commentaire à conserver", File.ReadAllText(path));
+
+            var reloaded = AppConfig.Load(path);
+            Assert.Equal(3, reloaded.DefaultQuality);
+            Assert.Equal(4, reloaded.DefaultIterations);
+            Assert.Equal("Julia", reloaded.DefaultFractal);
+            Assert.Equal(-0.8, reloaded.InitialCenterX, 12);
+            Assert.Equal(0.156, reloaded.InitialCenterY, 12);
+            Assert.Equal(0.01, reloaded.InitialScale, 12);
+            Assert.Equal("gpu", reloaded.RenderingBackend);
+            Assert.Equal(2, reloaded.GpuDeviceIndex);
+            Assert.Equal("gfx1030", reloaded.GpuDeviceName);
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(path + ".tmp");
+        }
+    }
 }

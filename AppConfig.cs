@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Collections.Generic;
 using Tomlyn;
@@ -23,6 +24,7 @@ namespace Fractals
         public double InitialCenterY { get; set; } = 0.0;
         public double InitialScale { get; set; } = 3.0;
         public double ZoomFactor { get; set; } = 3.0;
+        public string DefaultFractal { get; set; } = "Mandelbrot";
 
         // Quality Presets
         public List<QualityPreset> QualityPresets { get; set; } = new();
@@ -96,6 +98,11 @@ namespace Fractals
                     config.InitialCenterY = GetDouble(fractale, "initial_center_y", 0.0);
                     config.InitialScale = GetDouble(fractale, "initial_scale", 3.0);
                     config.ZoomFactor = GetDouble(fractale, "zoom_factor", 3.0);
+
+                    string defaultFractal = GetString(fractale, "default_type", "Mandelbrot");
+                    config.DefaultFractal = Enum.TryParse<FractalType>(defaultFractal, true, out _)
+                        ? defaultFractal
+                        : "Mandelbrot";
                 }
 
                 // Charger Quality Presets
@@ -189,6 +196,133 @@ namespace Fractals
             }
 
             return config;
+        }
+
+        /// <summary>
+        /// Sauvegarde les réglages courants du panneau dans config.toml.
+        /// Les commentaires et les clés inconnues sont conservés.
+        /// </summary>
+        public bool SaveRuntimeSettings(
+            int qualityIndex,
+            int iterationIndex,
+            FractalType fractalType,
+            double centerX,
+            double centerY,
+            double scale,
+            string? path = null)
+        {
+            string configPath = GetConfigPath(path);
+            string tempPath = configPath + ".tmp";
+
+            try
+            {
+                var lines = File.Exists(configPath)
+                    ? new List<string>(File.ReadAllLines(configPath))
+                    : new List<string>();
+
+                DefaultQuality = qualityIndex;
+                DefaultIterations = iterationIndex;
+                DefaultFractal = fractalType.ToString();
+                InitialCenterX = centerX;
+                InitialCenterY = centerY;
+                InitialScale = scale;
+
+                SetSectionValues(lines, "general", new Dictionary<string, string>
+                {
+                    ["default_quality"] = qualityIndex.ToString(CultureInfo.InvariantCulture),
+                    ["default_iterations"] = iterationIndex.ToString(CultureInfo.InvariantCulture)
+                });
+
+                SetSectionValues(lines, "fractale", new Dictionary<string, string>
+                {
+                    ["default_type"] = Quote(DefaultFractal),
+                    ["initial_center_x"] = FormatDouble(centerX),
+                    ["initial_center_y"] = FormatDouble(centerY),
+                    ["initial_scale"] = FormatDouble(scale)
+                });
+
+                SetSectionValues(lines, "rendering", new Dictionary<string, string>
+                {
+                    ["backend"] = Quote(RenderingBackend),
+                    ["gpu_device"] = GpuDeviceIndex.ToString(CultureInfo.InvariantCulture),
+                    ["gpu_device_name"] = Quote(GpuDeviceName)
+                });
+
+                File.WriteAllLines(tempPath, lines);
+                File.Move(tempPath, configPath, overwrite: true);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                try { File.Delete(tempPath); } catch { }
+                Console.WriteLine($"Erreur lors de la sauvegarde de la configuration : {ex.Message}");
+                return false;
+            }
+        }
+
+        private static void SetSectionValues(
+            List<string> lines,
+            string section,
+            IReadOnlyDictionary<string, string> values)
+        {
+            int header = lines.FindIndex(line => line.Trim() == $"[{section}]");
+            if (header < 0)
+            {
+                if (lines.Count > 0 && lines[^1].Trim().Length > 0)
+                    lines.Add("");
+                lines.Add($"[{section}]");
+                foreach (var (key, value) in values)
+                    lines.Add($"{key} = {value}");
+                return;
+            }
+
+            int end = header + 1;
+            while (end < lines.Count && !IsSectionHeader(lines[end]))
+                end++;
+
+            foreach (var (key, value) in values)
+            {
+                int keyIndex = -1;
+                for (int i = header + 1; i < end; i++)
+                {
+                    if (KeyMatches(lines[i], key))
+                    {
+                        keyIndex = i;
+                        break;
+                    }
+                }
+
+                if (keyIndex >= 0)
+                {
+                    lines[keyIndex] = $"{key} = {value}";
+                }
+                else
+                {
+                    lines.Insert(end, $"{key} = {value}");
+                    end++;
+                }
+            }
+        }
+
+        private static bool IsSectionHeader(string line)
+        {
+            return line.TrimStart().StartsWith("[", StringComparison.Ordinal);
+        }
+
+        private static bool KeyMatches(string line, string key)
+        {
+            int equals = line.IndexOf('=');
+            return equals > 0 && line[..equals].Trim() == key;
+        }
+
+        private static string Quote(string value)
+        {
+            return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        }
+
+        private static string FormatDouble(double value)
+        {
+            return value.ToString("R", CultureInfo.InvariantCulture);
         }
 
         private void CreateDefaultConfig()

@@ -78,10 +78,24 @@ namespace Fractals
 
             // Initialiser les composants
             _config = AppConfig.Instance;
+            if (Enum.TryParse<FractalType>(_config.DefaultFractal, true, out var defaultFractal))
+                _currentFractalType = defaultFractal;
             FractalColorizer.Configure(_config.ColorSaturation, _config.ColorValue, _config.HueMultiplier);
 
             _logger = new FractalLogger(_config.LoggingEnabled, _config.LogLevel, _config.LogRetentionDays);
             _logger.Log("Application démarrée");
+            _logger.Log($"Fractale initiale : {_currentFractalType}");
+
+            var saveButton = this.FindControl<Border>("SaveSettingsButton");
+            if (saveButton != null)
+            {
+                saveButton.Cursor = new Cursor(StandardCursorType.Hand);
+                saveButton.PointerPressed += OnSaveSettingsPressed;
+            }
+            else
+            {
+                _logger.Log("Bouton de sauvegarde des réglages introuvable.", "WARNING");
+            }
 
             _history = new FractalHistory(_config.GetHistoryDirectory(), maxStates: _config.MaxHistoryStates);
 
@@ -228,6 +242,22 @@ namespace Fractals
                 _config.RenderingBackend);
 
             _ = GenerateFractalAsync(showProgress: true);
+        }
+
+        private void OnSaveSettingsPressed(object? sender, PointerPressedEventArgs e)
+        {
+            bool saved = _config.SaveRuntimeSettings(
+                _presetManager.CurrentQualityIndex,
+                _presetManager.CurrentIterationIndex,
+                _currentFractalType,
+                _fractalCenterX,
+                _fractalCenterY,
+                _fractalScale);
+
+            _panelManager.ShowSettingsSaved(saved);
+            _logger.Log(
+                saved ? "Réglages sauvegardés dans config.toml." : "Échec de la sauvegarde des réglages.",
+                saved ? "INFO" : "ERROR");
         }
 
         private void ApplyUiConfig()

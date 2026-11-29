@@ -12,6 +12,8 @@ max_history_states = 50
 show_panel_on_startup = true
 
 [fractale]
+# Fractale au démarrage : Mandelbrot, Julia, BurningShip, Tricorn, Newton
+default_type = "Mandelbrot"
 # Position initiale du centre
 initial_center_x = -0.5
 initial_center_y = 0.0

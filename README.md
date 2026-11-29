@@ -260,6 +260,8 @@ gpu_device_name = ""   # sous-chaîne du nom, prioritaire sur gpu_device
 
 Le panneau **GPU** permet de choisir `Auto`, `CPU` ou un device précis ; la sélection est appliquée immédiatement. Pour la conserver au prochain lancement, reportez l'index ou le nom dans `config.toml`. Les index sont ceux du log `GPU détectés : [0] ... [1] ...` et du panneau.
 
+Le bouton **Sauvegarder les réglages** du panneau écrit la fractale courante, la position, la qualité, les itérations et le backend/device GPU dans `config.toml` pour le prochain lancement.
+
 Le GPU calcule en **FP32**. En dessous de `gpu_min_scale` (taille d'un pixel en unités complexes), l'application utilise le CPU **FP64** pour éviter les artefacts de précision. La fractale de **Newton** reste sur le CPU.
 
 > Les binaires de release n'incluent pas `config.toml` : l'application utilise les valeurs par défaut. Pour personnaliser, placez un `config.toml` à côté de l'exécutable (modèle dans le dépôt).

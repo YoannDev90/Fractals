@@ -228,6 +228,34 @@
                                 <StackPanel x:Name="GpuDeviceList" Spacing="5"/>
                             </Border>
                         </StackPanel>
+
+                        <!-- Persistance -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="PERSISTANCE"
+                                      FontSize="9"
+                                      Foreground="#80FFFFFF"
+                                      FontWeight="Bold"
+                                      LetterSpacing="1"
+                                      Margin="4,0,0,4"/>
+                            <Border Background="#15FFFFFF" CornerRadius="10" Padding="12">
+                                <StackPanel Spacing="8">
+                                    <Border x:Name="SaveSettingsButton"
+                                            Background="#25FFFFFF"
+                                            CornerRadius="8"
+                                            Padding="10,8">
+                                        <TextBlock Text="Sauvegarder les réglages"
+                                                   FontSize="12"
+                                                   Foreground="#E0FFFFFF"
+                                                   HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock x:Name="SaveSettingsStatus"
+                                               Text="Fractale, position, qualité, itérations et GPU"
+                                               FontSize="10"
+                                               Foreground="#80FFFFFF"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                         
                         <!-- Ligne de séparation -->
                         <Border Height="1" Background="#30FFFFFF" Margin="0,5"/>

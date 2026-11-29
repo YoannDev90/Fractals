@@ -278,6 +278,20 @@ namespace Fractals
             return true;
         }
 
+        /// <summary>
+        /// Affiche le résultat de la sauvegarde des réglages.
+        /// </summary>
+        public void ShowSettingsSaved(bool success)
+        {
+            var status = Find<TextBlock>("SaveSettingsStatus");
+            if (status == null) return;
+
+            status.Text = success
+                ? "Réglages sauvegardés dans config.toml."
+                : "Échec de la sauvegarde (config.toml en lecture seule ?).";
+            status.Foreground = success ? CompletedBrush : PausedBrush;
+        }
+
         private void AddGpuItem(StackPanel list, string label, int selection, bool isSelected)
         {
             var textBlock = new TextBlock
