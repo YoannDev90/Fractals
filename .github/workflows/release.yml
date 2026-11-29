@@ -53,6 +53,7 @@ jobs:
           chmod +x dist/Fractals-linux-x64
           (cd out/osx-x64 && zip -q -r ../../dist/Fractals-osx-x64.zip .)
           (cd out/osx-arm64 && zip -q -r ../../dist/Fractals-osx-arm64.zip .)
+          (cd dist && sha256sum * > SHA256SUMS.txt)
           ls -lh dist
 
       - name: Upload artifacts
