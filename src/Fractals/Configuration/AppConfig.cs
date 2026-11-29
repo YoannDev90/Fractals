@@ -81,7 +81,7 @@ namespace Fractals
                 }
 
                 var tomlContent = File.ReadAllText(configPath);
-                var model = Toml.ToModel(tomlContent);
+                var model = TomlSerializer.Deserialize<TomlTable>(tomlContent)!;
 
                 // Load general settings
                 if (model.TryGetValue("general", out var generalObj) && generalObj is TomlTable general)
