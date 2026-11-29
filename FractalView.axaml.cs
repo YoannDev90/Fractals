@@ -40,6 +40,7 @@ namespace Fractals
         private bool _isGenerating = true;
         private bool _isPaused;
         private CancellationTokenSource? _generationCts;
+        private readonly SemaphoreSlim _historySaveGate = new(1, 1);
         
         // Dimensions actuelles
         private int _currentImageWidth;
@@ -273,7 +274,7 @@ namespace Fractals
             UpdateGenerationDisplay();
 
             // Sauvegarder dans l'historique
-            SaveStateToHistory();
+            await SaveStateToHistoryAsync();
 
             _logger.Log($"Génération terminée - Durée: {_lastGenerationTime.TotalSeconds:F2}s, " +
                         $"Vitesse: {height / _lastGenerationTime.TotalSeconds:F1} lignes/s");
@@ -595,10 +596,11 @@ namespace Fractals
             };
         }
 
-        private void SaveStateToHistory()
+        private async Task SaveStateToHistoryAsync()
         {
             if (_bitmap == null) return;
 
+            var bitmap = _bitmap;
             var state = new FractalState
             {
                 FractalCenterX = _fractalCenterX,
@@ -619,8 +621,20 @@ namespace Fractals
                 Timestamp = DateTime.Now
             };
 
-            _history.AddState(state, _bitmap);
-            _logger.Log($"État sauvegardé (historique: {_history.Count})");
+            await _historySaveGate.WaitAsync();
+            try
+            {
+                await Task.Run(() => _history.AddState(state, bitmap));
+                _logger.Log($"État sauvegardé (historique: {_history.Count})");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Erreur sauvegarde historique", ex);
+            }
+            finally
+            {
+                _historySaveGate.Release();
+            }
         }
 
         private async Task PerformUndo()
