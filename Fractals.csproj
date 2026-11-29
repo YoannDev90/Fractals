@@ -37,4 +37,9 @@
         </PackageReference>
         <PackageReference Include="Tomlyn" Version="0.19.0" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Remove="Fractals.Tests/**" />
+        <None Remove="Fractals.Tests/**" />
+    </ItemGroup>
 </Project>
