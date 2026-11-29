@@ -6,7 +6,7 @@ Thanks for your interest in improving Fractals! This guide covers the local work
 
 - **.NET 11 SDK** (`dotnet --version` should report `11.0.x`).
 - Optional: an OpenCL or CUDA runtime for GPU testing.
-- Linux GPU testing also needs the ICD loader and the unversioned `libOpenCL.so` symlink (see the GPU section of the README).
+- Linux GPU testing also needs the ICD loader and the unversioned `libOpenCL.so` symlink (see [Building and GPU setup](docs/BUILDING.md#gpu-rendering-optional)).
 
 ## Build and test
 
@@ -38,6 +38,7 @@ xvfb-run -a -s "-screen 0 1920x1080x24" \
   - `Views/` — main view and panel manager.
   - `Assets/` — icon and logo resources.
 - `tests/Fractals.Tests` — xUnit tests.
+- `docs/` — build/GPU, usage, and architecture guides.
 - `Fractals.sln` — solution at the repository root.
 
 ## Code style

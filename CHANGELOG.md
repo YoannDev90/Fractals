@@ -11,7 +11,8 @@ All notable changes to this project are documented here. The format is based on 
 - `gpu_device` and `gpu_device_name` configuration keys.
 - **Save settings** button that persists the current fractal, position, quality, iterations, and GPU backend/device to `config.toml`.
 - `default_type` configuration key for the startup fractal.
-- English README, contribution guide, changelog, security policy, and issue/PR templates.
+- English documentation, contribution guide, changelog, security policy, and issue/PR templates.
+- Shortened README with detailed guides moved to `docs/`.
 - Repository screenshot in `docs/`.
 
 ### Changed
