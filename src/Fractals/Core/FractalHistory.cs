@@ -40,7 +40,7 @@ namespace Fractals
 
             using (var fs = File.Open(state.ImagePath, FileMode.Create))
             {
-                bitmap.Save(fs);
+                bitmap.Save(fs, PngBitmapEncoderOptions.Default);
             }
 
             var filesToDelete = new List<string>();

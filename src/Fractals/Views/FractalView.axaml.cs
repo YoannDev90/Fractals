@@ -1161,7 +1161,7 @@ namespace Fractals
                 {
                     _logger.Log(Localization.Format("LogExport", file.Name));
                     await using var stream = await file.OpenWriteAsync();
-                    bitmap.Save(stream);
+                    bitmap.Save(stream, PngBitmapEncoderOptions.Default);
                     _logger.Log(Localization.Get("LogExportSuccess"));
                 }
                 catch (Exception ex)
